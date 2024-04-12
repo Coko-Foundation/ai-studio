@@ -1,0 +1,30 @@
+{
+  "name": "ai-design-studio",
+  "version": "0.0.0",
+  "private": true,
+  "description": "AI Design assistant",
+  "repository": {
+    "type": "git"
+  },
+  "license": "MIT",
+  "author": "Coko Foundation",
+  "main": "index.js",
+  "scripts": {
+    "clean": "sh clean.sh",
+    "cz": "git cz",
+    "storybook": "docker-compose -f docker-compose.storybook.yml up",
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "prepare": "husky install"
+  },
+  "config": {
+    "commitizen": {
+      "path": "cz-customizable"
+    }
+  },
+  "devDependencies": {
+    "@coko/lint": "^2.0.0",
+    "any-text": "^1.2.0",
+    "cypress": "^12.17.2",
+    "lodash": "^4.17.21"
+  }
+}

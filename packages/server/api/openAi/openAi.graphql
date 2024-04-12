@@ -1,0 +1,13 @@
+input OpenAiMessage {
+  role: String!
+  content: String!
+}
+
+type EmbeddingResponse {
+  embedding: [Float!]!
+}
+
+extend type Query {
+  openAi(input: String!, history: [OpenAiMessage!]): String!
+  embeddings(input: String!): String!
+}
