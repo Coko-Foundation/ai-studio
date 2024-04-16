@@ -14,7 +14,7 @@ import {
 } from '@ant-design/icons'
 import ReactCodeMirror from '@uiw/react-codemirror'
 import { css } from '@codemirror/lang-css'
-import { htmlTagNames, mapEntries, mapValues } from '../utils'
+import { htmlTagNames } from '../utils'
 import { CssAssistantContext } from '../hooks/CssAssistantContext'
 import Toggle from './Toggle'
 
@@ -261,15 +261,15 @@ export const SnippetsManager = ({ updatePreview, alignment = 'right' }) => {
 
   const nodeIsHtmlSrc = selectedCtx?.node === htmlSrc
 
-  const mapSnippets = (k, v) => (
+  const mapSnippets = ({ className, ...rest }) => (
     <SnippetsList
       filter={filter}
-      key={`${k}snipmanager`}
+      key={`${className}snipmanager`}
       removeSnip={removeSnip}
       selectedSnippets={selectedSnippets}
       setSelectedSnippets={setSelectedSnippets}
-      snippetName={k}
-      snippetValue={v}
+      snippetName={className}
+      snippetValue={rest}
       updatePreview={updatePreview}
     />
   )
@@ -277,15 +277,12 @@ export const SnippetsManager = ({ updatePreview, alignment = 'right' }) => {
   const allElementTypes = [
     'all',
     ...new Set(
-      mapValues(
-        settings.snippetsManager.snippets,
-        v => v.elementType,
-      ).reverse(),
+      settings.snippetsManager.snippets.map(v => v.elementType).reverse(),
     ),
   ]
 
   const mappedSnippets = useMemo(
-    () => mapEntries(settings.snippetsManager.snippets, mapSnippets).reverse(),
+    () => settings.snippetsManager.snippets.map(mapSnippets).reverse(),
     [
       selectedCtx,
       mapSnippets,

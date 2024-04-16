@@ -1,0 +1,19 @@
+type Embedding {
+  id: ID!
+  created: String!
+  metadata: JSON!
+  file: String!
+  embedding: [Float!]!
+}
+
+extend type Query {
+  searchEmbeddings(queryEmbedding: [Float!]!, limit: Int): [Embedding]
+}
+
+extend type Mutation {
+  insertEmbedding(
+    metadata: JSON!
+    file: String!
+    embedding: [Float!]!
+  ): Embedding
+}

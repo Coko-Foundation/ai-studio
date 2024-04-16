@@ -1,7 +1,7 @@
 /* eslint-disable react/jsx-no-constructed-context-values */
 /* eslint-disable no-param-reassign */
 import React, { createContext, useMemo, useRef, useState } from 'react'
-import { keys, merge, takeRight } from 'lodash'
+import { merge, takeRight } from 'lodash'
 import {
   callOn,
   safeCall,
@@ -35,36 +35,41 @@ const defaultSettings = {
     showCssByDefault: true,
     createNewSnippetVersions: false,
     markNewSnippet: true,
-    snippets: {
-      'excel-table': {
+    snippets: [
+      {
+        className: 'excel-table',
         elementType: 'table',
         description:
           'Styles the table to resemble an Excel spreadsheet with professional styling.',
         classBody:
           "border-collapse: collapse; width: 100%;\n  th, td {\n    border: 1px solid #dddddd;\n    text-align: left;\n    padding: 8px;\n  }\n  th {\n    background-color: #f2f2f2;\n    color: #333;\n  }\n  tr:nth-child(even) {\n    background-color: #f9f9f9;\n  }\n  tr:hover {\n    background-color: #f1f1f1;\n  }\n  td {\n    font-family: Arial, sans-serif;\n  }\n  th {\n    font-family: 'Calibri', sans-serif;\n    font-weight: bold;\n  }\n",
       },
-      'text-flow-around-image': {
+      {
+        className: 'text-flow-around-image',
         elementType: 'any',
         description: 'Makes the text flow around the images',
         classBody: `img, figure, picture, svg {\n\tfloat: left;\n\tmargin-right: 2ch;\n}\np {\n\ttext-align: justify;\n}`,
       },
-      scale: {
+      {
+        className: 'scale',
         elementType: 'any',
         description: 'scales the element',
         classBody: 'transform: scale(1.1);',
       },
-      grayscale: {
+      {
+        className: 'grayscale',
         elementType: 'any',
         description: 'grayscale the element',
         classBody: 'filter: grayscale(100%);',
       },
-      'tibetan-to-phonetics': {
+      {
+        className: 'tibetan-to-phonetics',
         description:
           'this is the snippet applied to all tibetan to phonetics translations',
         classBody: 'color: red;\nfont-style: italic;',
         elementType: 'any',
       },
-    },
+    ],
   },
   Icons: {
     SendIcon,
@@ -279,31 +284,52 @@ export const CssAssistantProvider = ({ children }) => {
   // #region SNIPPETS -------------------------------------------------------------------
   const addSnippet = (node, snippet) => {
     const snippetToAdd = !settings.snippetsManager.createNewSnippetVersions
-      ? { ...snippet }
+      ? snippet
       : newSnippet(
           snippet,
-          keys(snippet)[0],
-          keys(settings.snippetsManager.snippets),
+          settings.snippetsManager.snippets.map(s => s.className),
         )
 
-    node.classList.add(`aid-snip-${keys(snippetToAdd)[0]}`)
-    const snippets = merge({}, settings.snippetsManager.snippets, snippetToAdd)
+    node.classList.add(`aid-snip-${snippetToAdd.className}`)
+
+    const foundIndex = settings.snippetsManager.snippets.findIndex(
+      s => s.className === snippetToAdd.className,
+    )
+
+    let snippets = [...settings.snippetsManager.snippets]
+    foundIndex >= 0
+      ? (snippets[foundIndex] = snippetToAdd)
+      : (snippets = [...snippets, snippetToAdd])
+
     setSettings(prev => {
-      return merge({}, { ...prev }, { snippetsManager: { snippets } })
+      const temp = prev
+      temp.snippetsManager.snippets = snippets
+      return temp
     })
     settings.snippetsManager.markNewSnippet &&
       !markedSnippet &&
-      setMarkedSnippet(keys(snippetToAdd)[0])
+      setMarkedSnippet(snippetToAdd.className)
   }
 
   const removeSnippet = (snippetName, node) => {
     if (!node) {
       const updatedSnippets = settings.snippetsManager.snippets
       typeof snippetName === 'string'
-        ? delete updatedSnippets[snippetName]
-        : snippetName.forEach(sn => delete updatedSnippets[sn])
+        ? delete updatedSnippets[
+            updatedSnippets.indexOf(s => s.className === snippetName)
+          ]
+        : snippetName.forEach(
+            sn =>
+              delete updatedSnippets[
+                updatedSnippets.indexOf(s => s.className === sn)
+              ],
+          )
       setSettings(prev => {
-        return merge({}, { ...prev }, { editor: { ...updatedSnippets } })
+        return merge(
+          {},
+          { ...prev },
+          { snippetsManager: { snippets: updatedSnippets } },
+        )
       })
       document.querySelectorAll(`aid-snip-${snippetName}`).forEach(n => {
         n.classList.remove(`aid-snip-${snippetName}`)
@@ -312,24 +338,6 @@ export const CssAssistantProvider = ({ children }) => {
       selectedNode.classList.remove(`aid-snip-${snippetName}`)
     }
   }
-
-  // const getMarkedSnippetName = () =>
-  //   selectedCtx?.snippets
-  //     ? keys(getSnippetsBy(selectedCtx.snippets, 'marked'))[0] ?? ''
-  //     : ''
-
-  // const addSnippetsClass = (snipName) => {
-  //   if (snipName) {
-  //     selectedCtx.node.classList.toggle(`aid-snip-${snipName}`)
-  //   } else {
-  //     onEntries(selectedCtx.snippets, (snippetName, snippetValues) => {
-  //       const className = `aid-snip-${snippetName}`
-  //       snippetValues.active
-  //         ? selectedCtx.node.classList.add(className)
-  //         : selectedCtx.node.classList.remove(className)
-  //     })
-  //   }
-  // }
 
   const updateSnippetDescription = (snippetName, description) => {
     const { snippets } = settings.snippetsManager
@@ -341,7 +349,8 @@ export const CssAssistantProvider = ({ children }) => {
 
   const updateSnippetBody = (snippetName, body) => {
     const { snippets } = settings.snippetsManager
-    snippets[snippetName].classBody = body
+    snippets[snippets.findIndex(s => s.className === snippetName)].classBody =
+      body
     setSettings(prev => {
       return merge({}, { ...prev }, { snippetsManager: { snippets } })
     })

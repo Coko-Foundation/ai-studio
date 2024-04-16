@@ -4,7 +4,7 @@ import styled, { keyframes } from 'styled-components'
 import { DeleteOutlined, PrinterOutlined } from '@ant-design/icons'
 
 import { merge, takeRight } from 'lodash'
-import { useLazyQuery } from '@apollo/client'
+import { useLazyQuery, useMutation } from '@apollo/client'
 import Editor from './components/Editor'
 import PromptsInput from './PromptsInput'
 import {
@@ -27,7 +27,9 @@ import ChatBubble from './ChatBubble'
 import ChatHistory from './ChatHistory'
 import SettingsMenu from './components/SettingsMenu'
 import { SnippetsManager } from './components/SnippetsManager'
-import CALL_OPEN_AI, { CALL_EMBADDINGS } from './queries/openAI'
+import { CALL_OPEN_AI, CALL_EMBEDDINGS } from './queries/openAI'
+import { GET_SETTINGS, UPDATE_SETTINGS } from './queries/settings'
+// import { snippetsManager } from '../../../../server/models/defaults/settings'
 // import { convertTibetanToENphonethics } from './utils/phonetics'
 
 // #region styleds
@@ -331,6 +333,12 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
   const [showSettings, setShowSettings] = useState(false)
   const [showSnippetsWindow, setShowSnippetsWindow] = useState(false)
 
+  const [getSettings] = useLazyQuery(GET_SETTINGS, {
+    onCompleted: console.log,
+  })
+
+  const [updateSettings] = useMutation(UPDATE_SETTINGS)
+
   const [callOpenAi, { loading, error }] = useLazyQuery(CALL_OPEN_AI, {
     onCompleted: ({ openAi }) => {
       const { message = '', finish_reason: finishReason = '' } =
@@ -410,9 +418,9 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
     },
   })
 
-  const [embed] = useLazyQuery(CALL_EMBADDINGS, {
-    onCompleted: ({ embeddings }) => console.log(JSON.parse(embeddings)),
-  })
+  // const [embed] = useLazyQuery(CALL_EMBEDDINGS, {
+  //   onCompleted: ({ embeddings }) => console.log(JSON.parse(embeddings)),
+  // })
 
   const keyShortcuts = e => {
     const { key, ctrlKey } = e
@@ -455,6 +463,14 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
   }, [passedSettings])
 
   useEffect(() => {
+    const { Icons, ...restSettings } = settings
+
+    settings &&
+      updateSettings({
+        variables: {
+          settings: { ...restSettings },
+        },
+      }).then(() => getSettings())
     showPreview && livePreview && updatePreview()
   }, [htmlSrc, css, passedContent])
 
@@ -553,12 +569,6 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
         </style>
       )}
       <StyledHeading>
-        <button
-          onClick={() => embed({ variables: { input: 'hello my friend' } })}
-          type="button"
-        >
-          test embeddings
-        </button>
         <CssAssistantUi>
           <ChatBubble forceHide={showChat} onRight />
           <Assistant

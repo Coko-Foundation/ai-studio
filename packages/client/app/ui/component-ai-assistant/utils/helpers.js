@@ -2,7 +2,7 @@ import { merge } from 'lodash'
 // import LanguageDetect from 'languagedetect'
 
 // import DetectLanguage from 'detectlanguage'
-import { mapEntries, onEntries, safeCall } from './utils'
+import { onEntries, safeCall } from './utils'
 
 // const detectlanguage = new DetectLanguage('16d59c67b2a8538c31bbd7c129fe0f2d')
 
@@ -133,21 +133,26 @@ export const snippetsToCssText = (
   snippets,
   prefix = 'div#assistant-ctx .aid-snip-',
 ) =>
-  mapEntries(snippets, (k, { description, classBody }) =>
-    k
-      ? `
+  snippets
+    .map(({ className, description, classBody }) =>
+      className
+        ? `
     /* ${description} */
-    ${prefix + k} {
+    ${prefix + className} {
       ${classBody}
     }
     `
-      : '',
-  ).join('\n')
+        : '',
+    )
+    .join('\n')
 
 export const getSnippetsBy = (node, snippets) => {
   const classList = [...node.classList].map(c => c.replace('aid-snip-', ''))
-  const snips = {}
-  onEntries(snippets, (k, v) => classList.includes(k) && (snips[k] = v))
+
+  const snips = snippets
+    .map(s => classList.includes(s.className) && s)
+    .filter(Boolean)
+
   //   console.log(snips)
   return snippetsToCssText(snips)
 }
@@ -161,9 +166,11 @@ export const getSnippetsByElementType = (snippets, elementType = '*') =>
     return acc
   }, {})
 
-export const newSnippet = (snippet, name, snippetsKeys) => {
-  const selector = safeId(name, snippetsKeys)
-  return { [selector]: { ...snippet[name] } }
+export const newSnippet = (snippet, snippetsKeys) => {
+  const { snippetName, ...rest } = snippet
+  const className = safeId(snippetName, snippetsKeys)
+
+  return { className, ...rest }
 }
 
 export const updateSnippet = (snippet, allSnippets) =>

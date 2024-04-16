@@ -1,6 +1,7 @@
 const path = require('path')
 
 const components = require('./components')
+const defaultSettings = require('../models/defaults/settings')
 
 module.exports = {
   authsome: { mode: path.join(__dirname, 'authsome.js') },

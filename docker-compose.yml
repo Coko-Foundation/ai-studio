@@ -88,7 +88,9 @@ services:
       - ./packages/server/services:/home/node/ai-design-studio/services
 
   db:
-    image: postgres:14
+    build:
+      context: .
+      dockerfile: Dockerfile-pgvector
     ports:
       - ${POSTGRES_PORT:-5432}:5432
     environment:

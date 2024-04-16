@@ -286,28 +286,29 @@ const AddSnippetButton = ({ updatePreview }) => {
   const isMarked = name => name === markedSnippet
 
   const sortedSnippets = useMemo(() => {
-    const sorted = [
-      ...mapEntries(
-        settings.snippetsManager.snippets,
-        (k, v) => isAdded(k) && [k, v],
-      ).filter(Boolean),
-      ...mapEntries(
-        settings.snippetsManager.snippets,
-        (k, v) =>
-          !isAdded(k) && v.elementType === selectedNode?.localName && [k, v],
-      ).filter(Boolean),
-      ...mapEntries(
-        settings.snippetsManager.snippets,
-        (k, v) =>
-          !isAdded(k) && v.elementType !== selectedNode?.localName && [k, v],
-      ).filter(Boolean),
-    ]
+    const { snippets } = settings.snippetsManager
 
-    const markedSnip = sorted.find(([k, v]) => k === markedSnippet)
+    const sorted = [
+      ...snippets.map(s => isAdded(s.className) && s),
+      ...snippets.map(
+        s =>
+          !isAdded(s.className) &&
+          s.elementType === selectedNode?.localName &&
+          s,
+      ),
+      ...snippets.map(
+        s =>
+          !isAdded(s.className) &&
+          s.elementType !== selectedNode?.localName &&
+          s,
+      ),
+    ].filter(Boolean)
+
+    const markedSnip = sorted.find((s) => s.className === markedSnippet)
 
     if (markedSnip) {
       sorted.splice(
-        sorted.findIndex(([k, v]) => k === markedSnippet),
+        sorted.findIndex((s) => s.className === markedSnippet),
         1,
       )
       sorted.unshift(markedSnip)
@@ -375,10 +376,10 @@ const AddSnippetButton = ({ updatePreview }) => {
             background: '#fff',
           }}
         >
-          {sortedSnippets.map(([k, v]) => {
+          {sortedSnippets.map(({className, elementType, description}) => {
             const searchMatch = searchByName
-              ? k
-              : htmlTagNames[v.elementType]?.toLowerCase() || v.elementType
+              ? className
+              : htmlTagNames[elementType]?.toLowerCase() || elementType
 
             const filterBasedSearch = searchByName
               ? search.toLowerCase().replaceAll(' ', '-')
@@ -389,37 +390,37 @@ const AddSnippetButton = ({ updatePreview }) => {
                 (search?.length > 1 &&
                   searchMatch.startsWith(filterBasedSearch))) && (
                 <Snippet
-                  $active={!isMarked(k) && isAdded(k)}
-                  $marked={isMarked(k)}
+                  $active={!isMarked(className) && isAdded(className)}
+                  $marked={isMarked(className)}
                   data-element="element-options"
-                  key={`${k}boxmenu`}
+                  key={`${className}boxmenu`}
                   // style={isAdded(k) ? {borderLeft: '3px solid #00b0a7', color:'#00666d'} : {borderLeft: '3px solid #fff0'}
                 >
                   <button
                     data-element="element-options"
                     onClick={() => {
                       onHistory.addRegistry('undo')
-                      selectedCtx.node.classList.toggle(`aid-snip-${k}`)
+                      selectedCtx.node.classList.toggle(`aid-snip-${className}`)
                       updatePreview()
-                      isMarked(k) && setMarkedSnippet('')
+                      isMarked(className) && setMarkedSnippet('')
                     }}
-                    title={v.description}
+                    title={description}
                     type="button"
                   >
-                    {capitalize(k.replaceAll('-', ' '))}
+                    {capitalize(className.replaceAll('-', ' '))}
                   </button>
                   <button
                     data-element="element-options"
                     onClick={e => {
                       e.preventDefault()
                       e.stopPropagation()
-                      setMarkedSnippet(isMarked(k) ? '' : k)
+                      setMarkedSnippet(isMarked(className) ? '' : className)
                     }}
                     style={{ width: 'fit-content' }}
                     title={`Edit snippet via prompt: \nYou can change the styles, description\n name of the snippet and/or create a copy.\n Only one snippet can be edited at a time.\n`}
                     type="button"
                   >
-                    {isAdded(k) && (
+                    {isAdded(className) && (
                       <EditOutlined style={{ pointerEvents: 'none' }} />
                     )}
                   </button>

@@ -413,20 +413,21 @@ const SNIPPET_SHAPE = (
   snippets,
 ) => `For the styles you must return a object (described below)
   - This Object is a snippet to create a css class with nested declarations.
-  The [className] variable is ${
-    markedSnippet ||
-    `the name of the class, it must be short, in kebab case and it must describe the changes on the element in context, in this case ${
-      htmlTagNames[ctx.node.localName] || ctx.node.localName
-    }`
-  }.${
+${
   markedSnippet
     ? `- Based on user's request, you must udpate the following snippet returning the same properties, keeping the same className and updating only the following properties: "description"(if needed) and "classBody", dont remove the properties if user does not specify it. This is the snippet to update: ${markedSnippet}: ${JSON.stringify(
-        snippets[markedSnippet],
+        snippets[snippets.findIndex(s => s.className === markedSnippet)],
       )}`
     : `- You must create a new snippet from the ground, without mixing the styles requested on previous prompts. this means that the new snippet only must address changes requested on the last prompt only`
 }
   Here is the expected object description:
-  [className]: {
+  {
+    className: ${
+      markedSnippet ||
+      `the name of the class, it must be short, in kebab case and it must describe the changes on the element in context, in this case ${
+        htmlTagNames[ctx.node.localName] || ctx.node.localName
+      }`
+    },
     elementType: - The tag name of element in context, in this case: '${
       ctx.node.localName
     }'
@@ -436,7 +437,6 @@ const SNIPPET_SHAPE = (
       - It must have nested declarations for childs styling.
       - don't add the either className or the initial and end curly brackets(only add them on the child's nested declarations)
       - if the element in context has childs you must style them within the nested declarations
-   }
   }
   `
 

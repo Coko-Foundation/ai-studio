@@ -4,4 +4,6 @@ module.exports = [
   '@coko/server/src/models/team',
   '@coko/server/src/models/teamMember',
   './api',
+  './models/settings',
+  './models/embeddings',
 ]
