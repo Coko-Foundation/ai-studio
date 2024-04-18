@@ -118,7 +118,7 @@ const MessageContent = styled.div`
 `
 
 // TODO: pass currentUser as prop
-const ChatHistory = () => {
+const ChatHistory = props => {
   const { selectedCtx, htmlSrc, feedback, deleteLastMessage, settings } =
     useContext(CssAssistantContext)
 
@@ -148,7 +148,7 @@ const ChatHistory = () => {
   }, [feedback])
 
   return (
-    <ChatHistoryContainer ref={threadRef}>
+    <ChatHistoryContainer ref={threadRef} {...props}>
       {selectedCtx?.history?.length > 0 ? (
         selectedCtx.history.map(({ role, content }, i) => {
           const forgotten =

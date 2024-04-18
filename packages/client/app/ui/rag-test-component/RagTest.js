@@ -39,6 +39,35 @@ const Button = styled.button`
   border-radius: 0.5rem;
 `
 
+const FileRepresentation = styled.div`
+  background-color: #eee;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-radius: 10px;
+  border: 1px solid #0002;
+  box-shadow: 0 0 5px #0002;
+  padding: 5px;
+  margin: 5px;
+
+  > span {
+    display: flex;
+    gap: 5px;
+
+    strong {
+      color: var(--color-blue);
+    }
+
+    > p {
+      margin: 0;
+    }
+  }
+`
+
+const Chat = styled(ChatHistory)`
+  width: 100%;
+`
+
 const RagTest = () => {
   const {
     userPrompt,
@@ -58,12 +87,14 @@ const RagTest = () => {
     },
   })
 
-  const [getAllEmbeddings] = useLazyQuery(GET_ALL_EMBEDDINGS, {
-    onCompleted: console.log,
-  })
+  const [getEmbeddings, { data: filesRepresentation }] = useLazyQuery(
+    GET_ALL_EMBEDDINGS,
+    {},
+  )
 
   const [searchEmbeddings] = useLazyQuery(SEARCH_EMBEDDINGS, {
     onCompleted: data => {
+      selectedCtx.history.push({ role: 'user', content: userPrompt })
       console.log(data.searchEmbeddings[0].file)
       callOpenAi({
         variables: {
@@ -84,7 +115,6 @@ END CONTEXT BLOCK
           ],
         },
       })
-      selectedCtx.history.push({ role: 'user', content: userPrompt })
     },
   })
 
@@ -92,11 +122,18 @@ END CONTEXT BLOCK
     onCompleted: ({ embeddings }) => console.log(JSON.parse(embeddings)),
   })
 
-  const [insertEmbedding] = useMutation(INSERT_EMBEDDING, {
-    onCompleted: console.log,
-  })
+  const [insertEmbedding, { loading: inserting }] = useMutation(
+    INSERT_EMBEDDING,
+    {
+      refetchQueries: [GET_ALL_EMBEDDINGS],
+      onCompleted: () => {
+        getEmbeddings()
+      },
+    },
+  )
 
   const storeEmbedding = async () => {
+    setUserPrompt('')
     embed({
       variables: {
         input: userPrompt,
@@ -109,7 +146,7 @@ END CONTEXT BLOCK
           embedding,
           file: userPrompt,
         },
-      })
+      }).then(() => getEmbeddings())
     })
   }
 
@@ -131,16 +168,49 @@ END CONTEXT BLOCK
 
   useEffect(() => {
     setSelectedCtx({ history: [] })
-    getAllEmbeddings()
+    getEmbeddings()
   }, [])
   return (
     <Container>
       <Header>
         <ChatBubble />
-        <PromptsInput loading={loading} onSend={ragSearch} />
-        <Button onClick={storeEmbedding}>Generate</Button>
+        <PromptsInput loading={loading || inserting} onSend={ragSearch} />
+        <Button onClick={storeEmbedding}>Add text to KB</Button>
+        <input type="file" />
       </Header>
-      <ChatHistory />
+      <div style={{ display: 'flex', height: '100%', width: '100%' }}>
+        <Chat />
+        <div
+          style={{
+            display: 'lex',
+            flexDirection: 'column',
+            height: '98%',
+            overflowY: 'auto',
+            minWidth: '30%',
+          }}
+        >
+          {filesRepresentation?.getAllEmbeddings?.length > 0 ? (
+            filesRepresentation.getAllEmbeddings
+              .map(files => (
+                <FileRepresentation>
+                  <span>
+                    <strong>ID:</strong>
+                    <p>{files.id}</p>
+                  </span>
+                  <span>
+                    <strong>CONTENT:</strong>
+                    <p>{files.file}</p>
+                  </span>
+                </FileRepresentation>
+              ))
+              .reverse()
+          ) : (
+            <p style={{ color: '#777', textAlign: 'center' }}>
+              There is no document added to the knowledge base
+            </p>
+          )}
+        </div>
+      </div>
     </Container>
   )
 }

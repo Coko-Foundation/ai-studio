@@ -27,6 +27,7 @@ export default createGlobalStyle`
     line-height: 1;
     padding: 0;
     font-size: 14px;
+    overflow: hidden;
   }
 
   button, input, optgroup, select, textarea {
@@ -38,9 +39,27 @@ export default createGlobalStyle`
   * :not(div#assistant-ctx) {
     box-sizing: inherit;
     font-family: Arial, Helvetica, sans-serif;
-  }
 
+    ::-webkit-scrollbar {
+      height: 5px;
+      width: 5px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #004a5c48;
+      border-radius: 5px;
+      width: 5px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #fff0;
+      padding: 5px;
+    
+  }
+  }
   div#assistant-ctx * {
     font-family: var(--font-family);
   }
+
+
 `
