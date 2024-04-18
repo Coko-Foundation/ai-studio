@@ -25,7 +25,7 @@ const openAi = async (input, history = []) => {
             content: input,
           },
         ],
-        response_format: { type: 'json_object' },
+        // response_format: { type: 'json_object' },
         temperature: 0,
       },
       {

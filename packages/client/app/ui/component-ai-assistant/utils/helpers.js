@@ -167,10 +167,10 @@ export const getSnippetsByElementType = (snippets, elementType = '*') =>
   }, {})
 
 export const newSnippet = (snippet, snippetsKeys) => {
-  const { snippetName, ...rest } = snippet
-  const className = safeId(snippetName, snippetsKeys)
+  const { className, ...rest } = snippet
+  const snippetName = safeId(className, snippetsKeys)
 
-  return { className, ...rest }
+  return { className: snippetName, ...rest }
 }
 
 export const updateSnippet = (snippet, allSnippets) =>
@@ -186,7 +186,7 @@ export const safeId = (prefix, existingIds) => {
   let proposedId = 1
 
   while (existingIds.includes(`${prefix}-${proposedId}`)) {
-    proposedId += 1
+    proposedId = Number(proposedId + 1)
   }
 
   return `${prefix}-${proposedId}`

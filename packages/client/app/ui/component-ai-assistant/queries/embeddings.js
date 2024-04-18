@@ -5,22 +5,28 @@ export const SEARCH_EMBEDDINGS = gql`
     searchEmbeddings(queryEmbedding: $queryEmbedding, limit: $limit) {
       id
       created
-      metadata
       file
       embedding
     }
   }
 `
-export const INSERT_EMBEDDING = gql`
-  mutation InsertEmbedding(
-    $metadata: JSON!
-    $file: String!
-    $embedding: [Float!]!
-  ) {
-    insertEmbedding(metadata: $metadata, file: $file, embedding: $embedding) {
+
+export const GET_ALL_EMBEDDINGS = gql`
+  query GetAllEmbeddings {
+    getAllEmbeddings {
       id
       created
-      metadata
+      file
+      embedding
+    }
+  }
+`
+
+export const INSERT_EMBEDDING = gql`
+  mutation InsertEmbedding($file: String!, $embedding: [Float!]!) {
+    insertEmbedding(file: $file, embedding: $embedding) {
+      id
+      created
       file
       embedding
     }

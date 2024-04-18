@@ -15,7 +15,7 @@ const Container = styled.div`
   display: flex;
   flex-direction: column;
   font-size: 12px;
-  gap: 5px;
+  gap: 15px;
   height: 100%;
   max-width: ${p => (p.$show ? '80%' : '0')};
   overflow: hidden;
@@ -66,7 +66,7 @@ const Container = styled.div`
   }
 `
 
-const Group = styled.div`
+const FlexColumn = styled.div`
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -83,9 +83,7 @@ const Group = styled.div`
   }
 `
 
-const StyledToggle = styled(Toggle)`
-  --color-enabled: #881e1e;
-`
+const StyledToggle = styled(Toggle)``
 
 const SettingsMenu = ({
   showSettings,
@@ -152,167 +150,165 @@ const SettingsMenu = ({
         src={horizontalLogo}
         style={{ padding: '1.5rem', width: '300px' }}
       />
-      <Group
-        style={{ justifyContent: 'flex-start', gap: '5px', lineHeight: 1.15 }}
+      <FlexColumn
+        style={{ flexDirection: 'column', justifyContent: 'flex-start' }}
       >
-        <Group
-          style={{ flexDirection: 'column', justifyContent: 'flex-start' }}
-        >
-          <h3>Snippets Manager</h3>
-          <StyledToggle
-            checked={settings.snippetsManager.showCssByDefault}
-            handleChange={() =>
-              setSettings(prev =>
-                merge({}, prev, {
-                  snippetsManager: {
-                    showCssByDefault: !prev.snippetsManager.showCssByDefault,
-                  },
-                }),
-              )
-            }
-            id="show-css-by-default"
-            label="Show Css by Default"
-          />
-          <StyledToggle
-            checked={settings.snippetsManager.createNewSnippetVersions}
-            handleChange={() =>
-              setSettings(prev =>
-                merge({}, prev, {
-                  snippetsManager: {
-                    createNewSnippetVersions:
-                      !prev.snippetsManager.createNewSnippetVersions,
-                  },
-                }),
-              )
-            }
-            id="create-new-snippet-versions"
-            label="Always create new snippet"
-          />
-          <StyledToggle
-            checked={settings.snippetsManager.markNewSnippet}
-            handleChange={() =>
-              setSettings(prev =>
-                merge({}, prev, {
-                  snippetsManager: {
-                    markNewSnippet: !prev.snippetsManager.markNewSnippet,
-                  },
-                }),
-              )
-            }
-            id="mark-new-snippet"
-            label="Edit new snippets"
-          />
-        </Group>
+        <h3>Snippets Manager</h3>
+        <StyledToggle
+          checked={settings.snippetsManager.showCssByDefault}
+          handleChange={() =>
+            setSettings(prev =>
+              merge({}, prev, {
+                snippetsManager: {
+                  showCssByDefault: !prev.snippetsManager.showCssByDefault,
+                },
+              }),
+            )
+          }
+          id="show-css-by-default"
+          label="Show Css by Default"
+        />
+        <StyledToggle
+          checked={settings.snippetsManager.createNewSnippetVersions}
+          handleChange={() =>
+            setSettings(prev =>
+              merge({}, prev, {
+                snippetsManager: {
+                  createNewSnippetVersions:
+                    !prev.snippetsManager.createNewSnippetVersions,
+                },
+              }),
+            )
+          }
+          id="create-new-snippet-versions"
+          label="Always create new snippet"
+        />
+        <StyledToggle
+          checked={settings.snippetsManager.markNewSnippet}
+          handleChange={() =>
+            setSettings(prev =>
+              merge({}, prev, {
+                snippetsManager: {
+                  markNewSnippet: !prev.snippetsManager.markNewSnippet,
+                },
+              }),
+            )
+          }
+          id="mark-new-snippet"
+          label="Edit new snippets"
+        />
+      </FlexColumn>
 
-        <Group
-          style={{ flexDirection: 'column', justifyContent: 'flex-start' }}
-        >
-          <h3>Layout</h3>
-          <StyledToggle
-            checked={showEditor || (!showPreview && !showEditor)}
-            handleChange={() => setShowEditor(!showEditor)}
-            id="showContent"
-            label="Content"
-          />
-          <StyledToggle
-            checked={showPreview}
-            handleChange={() => setShowPreview(!showPreview)}
-            id="showPreview"
-            label="Article Preview"
-          />
-          <StyledToggle
-            checked={showChat}
-            handleChange={() => setShowChat(!showChat)}
-            id="showChatHistory"
-            label="Chat History"
-          />
-          <StyledToggle
-            checked={livePreview}
-            handleChange={() => setLivePreview(!livePreview)}
-            id="livePreview"
-            label="Live preview"
-          />
-        </Group>
-      </Group>
-      <Group style={{ flexDirection: 'column', justifyContent: 'flex-start' }}>
+      <FlexColumn
+        style={{ flexDirection: 'column', justifyContent: 'flex-start' }}
+      >
+        <h3>Layout</h3>
+        <StyledToggle
+          checked={showEditor || (!showPreview && !showEditor)}
+          handleChange={() => setShowEditor(!showEditor)}
+          id="showContent"
+          label="Content"
+        />
+        <StyledToggle
+          checked={showPreview}
+          handleChange={() => setShowPreview(!showPreview)}
+          id="showPreview"
+          label="Article Preview"
+        />
+        <StyledToggle
+          checked={showChat}
+          handleChange={() => setShowChat(!showChat)}
+          id="showChatHistory"
+          label="Chat History"
+        />
+        <StyledToggle
+          checked={livePreview}
+          handleChange={() => setLivePreview(!livePreview)}
+          id="livePreview"
+          label="Live preview"
+        />
+      </FlexColumn>
+      <FlexColumn
+        style={{ flexDirection: 'column', justifyContent: 'flex-start' }}
+      >
         <h3>GUI</h3>
-        <Group>
-          <Group
-            style={{
-              flexDirection: 'column',
-              justifyContent: 'flex-start',
-              padding: '0',
-            }}
-          >
-            <StyledToggle
-              checked={settings.gui.advancedTools}
-              handleChange={() =>
-                setSettings(prev =>
-                  merge({}, prev, {
-                    gui: {
-                      advancedTools: !prev.gui.advancedTools,
-                    },
-                  }),
-                )
-              }
-              id="advanced-tools"
-              label="Advanced Tools"
-            />
-            <StyledToggle
-              checked={settings.editor.contentEditable}
-              handleChange={() =>
-                setSettings(prev => ({
-                  ...prev,
-                  editor: {
-                    ...prev.editor,
-                    contentEditable: !prev.editor.contentEditable,
+        <FlexColumn
+          style={{
+            flexDirection: 'column',
+            justifyContent: 'flex-start',
+            padding: '0',
+          }}
+        >
+          <StyledToggle
+            checked={settings.gui.advancedTools}
+            handleChange={() =>
+              setSettings(prev =>
+                merge({}, prev, {
+                  gui: {
+                    advancedTools: !prev.gui.advancedTools,
                   },
-                }))
-              }
-              id="enabled-edition"
-              label="Enable editing (Ctrl + E)"
-            />
-          </Group>
-          <Group
-            style={{
-              flexDirection: 'column',
-              justifyContent: 'flex-start',
-              gap: '5px',
-            }}
-          >
+                }),
+              )
+            }
+            id="advanced-tools"
+            label="Advanced Tools"
+          />
+          <StyledToggle
+            checked={settings.editor.contentEditable}
+            handleChange={() =>
+              setSettings(prev => ({
+                ...prev,
+                editor: {
+                  ...prev.editor,
+                  contentEditable: !prev.editor.contentEditable,
+                },
+              }))
+            }
+            id="enabled-edition"
+            label="Enable editing (Ctrl + E)"
+          />
+        </FlexColumn>
+        <FlexColumn
+          style={{
+            flexDirection: 'column',
+            justifyContent: 'flex-start',
+            gap: '5px',
+          }}
+        >
+          <span>
             <p>Selection border:</p>
-            <span>
-              {borders.map(b => (
-                <button
-                  data-border={b}
-                  key={b}
-                  label="Select border"
-                  onClick={setSelectionColor}
-                  style={{ background: b }}
-                  type="button"
-                />
-              ))}
-            </span>
+            {borders.map(b => (
+              <button
+                data-border={b}
+                key={b}
+                label="Select border"
+                onClick={setSelectionColor}
+                style={{ background: b }}
+                type="button"
+              />
+            ))}
+          </span>
+          <span>
             <p>Selection color:</p>
-            <span>
-              {backgrounds.map(b => (
-                <button
-                  data-bg={b}
-                  key={b}
-                  label="Select border"
-                  onClick={setSelectionColor}
-                  style={{ background: b }}
-                  type="button"
-                />
-              ))}
-            </span>
-          </Group>
-        </Group>
-      </Group>
+            {backgrounds.map(b => (
+              <button
+                data-bg={b}
+                key={b}
+                label="Select border"
+                onClick={setSelectionColor}
+                style={{ background: b }}
+                type="button"
+              />
+            ))}
+          </span>
+        </FlexColumn>
+      </FlexColumn>
 
-      <Group style={{ flexDirection: 'column', justifyContent: 'flex-start' }}>
+      <FlexColumn
+        style={{ flexDirection: 'column', justifyContent: 'flex-start' }}
+      >
         <h3>Chat</h3>
-        <Group>
+        <FlexColumn>
           History record:
           <input
             max={20}
@@ -322,7 +318,7 @@ const SettingsMenu = ({
             type="number"
             value={historyMax}
           />
-        </Group>
+        </FlexColumn>
         <StyledToggle
           checked={settings.chat.showChatBubble}
           handleChange={() =>
@@ -337,8 +333,8 @@ const SettingsMenu = ({
           id="show-chat-bubble"
           label="Show chat bubble"
         />
-      </Group>
-      <Group>
+      </FlexColumn>
+      <FlexColumn>
         <button
           onClick={saveSession}
           style={{
@@ -354,7 +350,7 @@ const SettingsMenu = ({
         >
           Save Session
         </button>
-      </Group>
+      </FlexColumn>
     </Container>
   )
 }

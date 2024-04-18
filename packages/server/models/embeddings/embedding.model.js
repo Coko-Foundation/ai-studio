@@ -1,4 +1,4 @@
-const { BaseModel } = require('@coko/server')
+const { BaseModel, logger } = require('@coko/server')
 
 class Embedding extends BaseModel {
   static get tableName() {
@@ -13,29 +13,37 @@ class Embedding extends BaseModel {
   static get schema() {
     return {
       type: 'object',
-      required: ['id', 'created', 'metadata', 'file', 'embedding'],
+      required: ['file', 'embedding'],
       properties: {
         id: { type: 'string', format: 'uuid' },
         created: { type: 'string', format: 'date-time' },
-        metadata: { type: 'object' },
-        file: { type: 'string', format: 'uri' },
+        file: { type: 'string' },
         embedding: { type: 'array', items: { type: 'number' } },
       },
     }
   }
 
+  static async getAllEmbeddings() {
+    return this.query().select('*').from(this.tableName)
+  }
+
   static async indexedSimilaritySearch(queryEmbedding, limit = 10) {
+    logger.info(typeof queryEmbedding)
+
+    const qEmbedding = JSON.stringify(queryEmbedding)
+      .replaceAll('{', '[')
+      .replaceAll('}', ']')
+
     return this.query()
       .select('*')
-      .from('embeddings')
-      .whereRaw(`embedding <-> ? < ?`, [queryEmbedding, 0.7])
-      .orderByRaw(`embedding <-> ? ASC`, [queryEmbedding])
+      .from(this.tableName)
+      .whereRaw(`embedding <-> ? < ?`, [qEmbedding, 0.7])
+      .orderByRaw(`embedding <-> ? ASC`, [qEmbedding])
       .limit(limit)
   }
 
-  static async insertNewEmbedding(metadata, file, embedding) {
+  static async insertNewEmbedding(file, embedding) {
     return this.query().insert({
-      metadata,
       file,
       embedding,
     })

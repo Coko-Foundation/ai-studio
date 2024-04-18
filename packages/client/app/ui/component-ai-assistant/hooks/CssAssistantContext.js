@@ -356,6 +356,19 @@ export const CssAssistantProvider = ({ children }) => {
     })
   }
 
+  const updateSnippetName = (snippetName, name) => {
+    const { snippets } = settings.snippetsManager
+    const foundSnippet = snippets[snippets.findIndex(s => s.className === snippetName)]
+    snippets[snippets.findIndex(s => s.className === snippetName)].className =
+      name
+    setSettings(prev => {
+      return merge({}, { ...prev }, { snippetsManager: { snippets } })
+    })
+    document.querySelectorAll(`.aid-snip-${foundSnippet.className}`).forEach(el => {
+      el.classList.replace(`aid-snip-${foundSnippet.className}`, `aid-snip-${name}`)
+    })
+  }
+
   // #endregion SNIPPETS -------------------------------------------------------------------
 
   const dom = useMemo(() => {
@@ -417,6 +430,7 @@ export const CssAssistantProvider = ({ children }) => {
         setMarkedSnippet,
         updateSnippetDescription,
         updateSnippetBody,
+        updateSnippetName,
         saveSession,
       }}
     >

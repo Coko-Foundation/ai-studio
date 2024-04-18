@@ -1,4 +1,6 @@
+/* eslint-disable react/prop-types */
 /* stylelint-disable no-descending-specificity */
+// #region IMPORTS ----------------------------------------------------------------
 import React, { useContext, useEffect, useRef, useState } from 'react'
 import styled, { keyframes } from 'styled-components'
 import { DeleteOutlined, PrinterOutlined } from '@ant-design/icons'
@@ -27,12 +29,11 @@ import ChatBubble from './ChatBubble'
 import ChatHistory from './ChatHistory'
 import SettingsMenu from './components/SettingsMenu'
 import { SnippetsManager } from './components/SnippetsManager'
-import { CALL_OPEN_AI, CALL_EMBEDDINGS } from './queries/openAI'
+import { CALL_OPEN_AI } from './queries/openAI'
 import { GET_SETTINGS, UPDATE_SETTINGS } from './queries/settings'
-// import { snippetsManager } from '../../../../server/models/defaults/settings'
-// import { convertTibetanToENphonethics } from './utils/phonetics'
+// #endregion IMPORTS ----------------------------------------------------------------
 
-// #region styleds
+// #region STYLEDS
 const Assistant = styled(PromptsInput)`
   border-bottom: none;
   border-radius: 0;
@@ -292,10 +293,10 @@ const OverlayAnimated = styled(LoadingOverlay)`
   }
 `
 
-// #endregion styleds
+// #endregion STYLEDS
 
-// eslint-disable-next-line react/prop-types
 const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
+  // #region REACT Hooks ----------------------------------------------------------------
   const {
     css,
     htmlSrc,
@@ -332,10 +333,10 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
   const [showChat, setShowChat] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
   const [showSnippetsWindow, setShowSnippetsWindow] = useState(false)
+  // #endregion REACT Hooks ----------------------------------------------------------------
 
-  const [getSettings] = useLazyQuery(GET_SETTINGS, {
-    onCompleted: console.log,
-  })
+  // #region GQL Hooks ----------------------------------------------------------------
+  const [getSettings] = useLazyQuery(GET_SETTINGS)
 
   const [updateSettings] = useMutation(UPDATE_SETTINGS)
 
@@ -418,41 +419,9 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
     },
   })
 
-  // const [embed] = useLazyQuery(CALL_EMBEDDINGS, {
-  //   onCompleted: ({ embeddings }) => console.log(JSON.parse(embeddings)),
-  // })
+  // #endregion GQL Hooks ----------------------------------------------------------------
 
-  const keyShortcuts = e => {
-    const { key, ctrlKey } = e
-    callOn(key, {
-      m: () => {
-        if (!ctrlKey) return
-        setShowSnippetsWindow(prev => !prev)
-      },
-      e: () => {
-        if (!ctrlKey) return
-        e.preventDefault()
-        setSettings(prev => ({
-          ...prev,
-          editor: {
-            ...prev.editor,
-            contentEditable: !prev.editor.contentEditable,
-          },
-        }))
-      },
-      s: () => {
-        if (!ctrlKey) return
-        e.preventDefault()
-        saveSession()
-      },
-      Escape: ev => {
-        if (!showSnippetsWindow) return
-        ev.preventDefault()
-        setShowSnippetsWindow(false)
-      },
-    })
-  }
-
+  // #region EFFECTS -----------------------------------------------------------------------
   useEffect(() => {
     passedSettings && setSettings(merge({}, settings, passedSettings))
     window.addEventListener('keydown', keyShortcuts)
@@ -492,6 +461,40 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
   useEffect(() => {
     error && setFeedback(error.message)
   }, [error])
+  // #endregion EFFECTS -----------------------------------------------------------------------
+
+  // #region HANDLERS & HELPERS ----------------------------------------------------------------
+
+  const keyShortcuts = e => {
+    const { key, ctrlKey } = e
+    callOn(key, {
+      m: () => {
+        if (!ctrlKey) return
+        setShowSnippetsWindow(prev => !prev)
+      },
+      e: () => {
+        if (!ctrlKey) return
+        e.preventDefault()
+        setSettings(prev => ({
+          ...prev,
+          editor: {
+            ...prev.editor,
+            contentEditable: !prev.editor.contentEditable,
+          },
+        }))
+      },
+      s: () => {
+        if (!ctrlKey) return
+        e.preventDefault()
+        saveSession()
+      },
+      Escape: ev => {
+        if (!showSnippetsWindow) return
+        ev.preventDefault()
+        setShowSnippetsWindow(false)
+      },
+    })
+  }
 
   const handleScroll = e => {
     const iframeElement = previewRef?.current?.contentDocument?.documentElement
@@ -502,7 +505,7 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
 
   const handleSend = async e => {
     if (loading) return
-    e.preventDefault()
+    e?.preventDefault()
     userPrompt && setFeedback('Just give me a few seconds')
     userPrompt
       ? callOpenAi({
@@ -560,6 +563,8 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
       editorContainerRef?.current &&
       editorContainerRef.current.scrollTo(0, selectedCtx.node.offsetTop)
   }
+
+  // #endregion HANDLERS & HELPERS ----------------------------------------------------------------
 
   return (
     <Root>

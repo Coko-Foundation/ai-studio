@@ -6,13 +6,17 @@ exports.up = knex => {
         .timestamp('created', { useTz: true })
         .notNullable()
         .defaultTo(knex.fn.now())
-      table.jsonb('metadata')
       table.text('file')
+      table.text('type')
+      table
+        .timestamp('updated', { useTz: true })
+        .notNullable()
+        .defaultTo(knex.fn.now())
     })
     .then(() => {
       return knex.raw(`
         ALTER TABLE embeddings_table
-        ADD COLUMN embedding VECTOR(128);
+        ADD COLUMN embedding VECTOR(1536);
       `)
     })
     .then(() => {
