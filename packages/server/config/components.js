@@ -6,4 +6,6 @@ module.exports = [
   './api',
   './models/settings',
   './models/embeddings',
+  './models/document',
+  './models/section',
 ]

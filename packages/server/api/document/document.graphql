@@ -1,0 +1,25 @@
+type Document {
+  id: ID
+  name: String!
+  mimetype: String!
+}
+
+type Section {
+  id: ID!
+  documentId: ID!
+  content: String!
+  created: String!
+  document: Document!
+}
+
+extend type Query {
+  getDocument(id: ID!): Document
+  getDocuments: [Document!]!
+  getSection(id: ID!): Section
+  getSections: [Section!]!
+}
+
+extend type Mutation {
+  createDocument(name: String!, mimetype: String!): Document!
+  createSection(documentId: ID!, content: String!): Section!
+}

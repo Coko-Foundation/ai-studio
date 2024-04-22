@@ -5,7 +5,6 @@ const axios = require('axios')
 const openAi = async (input, history = []) => {
   try {
     const CHAT_GPT_URL = 'https://api.openai.com/v1/chat/completions'
-    // const CHAT_GPT_URL = config.has('chatGPT.url') && config.get('chatGPT.url')
 
     const CHAT_GPT_KEY = process.env.CHAT_GPT_KEY || ''
 
@@ -16,7 +15,6 @@ const openAi = async (input, history = []) => {
     const response = await axios.post(
       CHAT_GPT_URL,
       {
-        // model: 'gpt-3.5-turbo',
         model: 'gpt-4-1106-preview',
         messages: [
           ...history,

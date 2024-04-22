@@ -1,11 +1,11 @@
-version: "3"
+version: '3'
 
 services:
   client:
     build:
       context: ./packages/client
       dockerfile: ./Dockerfile-development
-    command: ["node_modules/.bin/coko-client-dev"]
+    command: ['node_modules/.bin/coko-client-dev']
     ports:
       - ${CLIENT_PORT:-4000}:${CLIENT_PORT:-4000}
     environment:
@@ -13,7 +13,7 @@ services:
       - CLIENT_PORT=${CLIENT_PORT:-4000}
       - CLIENT_FAST_REFRESH=1
       - CLIENT_FAVICON_PATH=../static/favicon.png
-      - CLIENT_PAGE_TITLE=${CLIENT_PAGE_TITLE:-"AI Design Studio"}
+      - CLIENT_PAGE_TITLE=${CLIENT_PAGE_TITLE:-AI Design Studio}
       - CLIENT_LANGUAGE=${CLIENT_LANGUAGE:-"en-US"}
       - SERVER_URL=${SERVER_URL:-http://localhost:3000}
     volumes:
@@ -31,33 +31,33 @@ services:
       - createbucket
     entrypoint:
       [
-        "node_modules/.bin/wait-for-it",
-        "db:5432",
-        "--",
-        "sh",
-        "scripts/setupDevServer.sh",
+        'node_modules/.bin/wait-for-it',
+        'db:5432',
+        '--',
+        'sh',
+        'scripts/setupDevServer.sh',
       ]
     command:
       [
-        "node_modules/.bin/nodemon",
-        "startServer.js",
-        "--watch",
-        "api",
-        "--watch",
-        "config",
-        "--watch",
-        "controllers",
-        "--watch",
-        "models",
-        "--watch",
-        "rest",
-        "--watch",
-        "services",
-        "--watch",
-        "scripts",
-        "--watch",
-        "--ext",
-        "js,graphql",
+        'node_modules/.bin/nodemon',
+        'startServer.js',
+        '--watch',
+        'api',
+        '--watch',
+        'config',
+        '--watch',
+        'controllers',
+        '--watch',
+        'models',
+        '--watch',
+        'rest',
+        '--watch',
+        'services',
+        '--watch',
+        'scripts',
+        '--watch',
+        '--ext',
+        'js,graphql',
       ]
     ports:
       - ${SERVER_PORT:-3000}:${SERVER_PORT:-3000}
@@ -112,7 +112,7 @@ services:
       - MINIO_ROOT_PASSWORD=${MINIO_ROOT_PASSWORD:-superSecretAdminPassword}
     command: server --console-address ":${MINIO_CONSOLE_PORT:-9001}" /data
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      test: ['CMD', 'curl', '-f', 'http://localhost:9000/minio/health/live']
       interval: 30s
       timeout: 20s
       retries: 3

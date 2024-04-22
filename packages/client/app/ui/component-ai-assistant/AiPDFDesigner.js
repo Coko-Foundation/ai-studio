@@ -526,7 +526,6 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
                   snippets: settings.snippetsManager.snippets,
                 }),
               },
-              // eslint-disable-next-line react/prop-types
               ...(takeRight(selectedCtx.history, settings.chat.historyMax) ||
                 []),
             ],

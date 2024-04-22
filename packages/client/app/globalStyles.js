@@ -60,6 +60,4 @@ export default createGlobalStyle`
   div#assistant-ctx * {
     font-family: var(--font-family);
   }
-
-
 `

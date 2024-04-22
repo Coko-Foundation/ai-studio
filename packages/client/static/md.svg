@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" xmlns:xlink="http://www.w3.org/1999/xlink"
+    preserveAspectRatio="none" x="0px" y="0px" width="25px" height="32px" viewBox="0 0 25 32"
+    style="font-family: Arial;">
+    <defs>
+        <g id="Layer0_0_MEMBER_0_FILL">
+            <path fill="#FFFFFF" stroke="none"
+                d="
+M 18.1 2.85
+L 23.5 8.4
+Q 22.05 5.15 18.1 2.85
+M 18.1 2.85
+L 18.1 8.4 23.5 8.4 18.1 2.85
+M 18.1 2.85
+L 4.4 2.85 4.4 30 23.5 30 23.5 8.4 18.1 8.4 18.1 2.85 Z" />
+        </g>
+
+        <g id="Layer0_0_MEMBER_2_MEMBER_0_FILL">
+            <path fill="#43485b" stroke="none"
+                d="
+M 28.6 23.5
+L 8.4 23.5 8.4 30 28.6 30 28.6 23.5 Z" />
+        </g>
+
+        <path id="Layer0_0_MEMBER_0_1_STROKES" stroke="#43485b" stroke-width="1"
+            stroke-linejoin="round" stroke-linecap="round" fill="none"
+            d="
+M 23.5096435546875 7.4364257812500005
+L 23.5096435546875 31.57294921875 2.1666992187500007 31.57294921875 2.1666992187500007 1.2346801757812502 17.475512695312503 1.2346801757812502 23.5096435546875 7.4364257812500005 Z
+M 17.475512695312503 1.2346801757812502
+L 17.475512695312503 7.4364257812500005 23.5096435546875 7.4364257812500005" />
+
+        <path id="Layer0_0_MEMBER_1_1_STROKES" stroke="#43485b" stroke-width="1"
+            stroke-linejoin="round" stroke-linecap="round" fill="none"
+            d="
+M 7.25 7.85
+L 15.3 7.85
+M 8.05 19.05
+L 7.3 19.05
+M 7.25 13.45
+L 14.7 13.45
+M 9.65 16.25
+L 7.25 16.25
+M 7.25 10.65
+L 20.55 10.65
+M 20.6 19.05
+L 11.8 19.05
+M 17.65 13.45
+L 20.55 13.45
+M 20.55 16.25
+L 13.2 16.25" />
+
+        <font horiz-adv-x="2048">
+            <!--  Font Name: Gadugi Bold
+Vendor ID: MS  
+© 2018 Microsoft Corporation. All Rights Reserved.
+http://www.microsoft.com/typography/fonts/
+URL for more Information:
+            http://www.adobe.com/go/font_vendor_id?ID=MS&Name=Gadugi&PSName=Gadugi-Bold&applanguage=en_US-->
+            <font-face font-family="sans-serif" units-per-em="2048" ascent="2210" descent="514" />
+
+            <glyph unicode="M" horiz-adv-x="1960"
+                d="
+M 1798 0
+L 1479 0 1479 858
+Q 1479 997 1491 1165
+L 1483 1165
+Q 1458 1033 1438 975
+L 1102 0 838 0 496 965
+Q 482 1004 451 1165
+L 442 1165
+Q 455 953 455 793
+L 455 0 164 0 164 1434 637 1434 930 584
+Q 965 482 981 379
+L 987 379
+Q 1014 498 1044 586
+L 1337 1434 1798 1434 1798 0 Z" />
+
+            <glyph unicode="D" horiz-adv-x="1510"
+                d="
+M 487 1171
+L 487 262 647 262
+Q 857 262 977 388 1096 514 1096 731 1096 936 978 1053 859 1171 645 1171
+L 487 1171 Z
+M 164 0
+L 164 1434 672 1434
+Q 1436 1434 1436 735 1436 400 1228 200 1019 0 672 0
+L 164 0 Z" />
+        </font>
+    </defs>
+
+    <g transform="matrix( 1.117431640625, 0, 0, 1.117431640625, -2.75,-1.95) ">
+        <use xlink:href="#Layer0_0_MEMBER_0_FILL" />
+
+        <use xlink:href="#Layer0_0_MEMBER_0_1_STROKES"
+            transform="matrix( 0.8948974609375, 0, 0, 0.8948974609375, 2.45,1.7) " />
+    </g>
+
+    <g transform="matrix( 1, 0, 0, 1, -1.15,-0.05) ">
+        <use xlink:href="#Layer0_0_MEMBER_1_1_STROKES" />
+    </g>
+
+    <g transform="matrix( 0.678802490234375, 0, 0, 1.2074737548828125, 4.25,-6.2) ">
+        <use xlink:href="#Layer0_0_MEMBER_2_MEMBER_0_FILL" />
+    </g>
+
+    <g transform="matrix( 0.5240936279296875, 0, 0, 0.523773193359375, 11.85,22.55) ">
+        <clipPath id="Mask_Mask_1">
+            <rect x="-2" y="-2" width="22.85" height="17.15" fill="#FFFFFF" stroke="none" />
+        </clipPath>
+
+        <text clip-path="url(#Mask_Mask_1)" writing-mode="lr">
+            <tspan x="0" y="10.5" baseline-shift="0%" kerning="auto" font-family="Gadugi_Bold"
+                font-weight="bold" font-size="11" fill="#FFFFFF" xml:space="preserve">MD</tspan>
+        </text>
+    </g>
+</svg>

@@ -19,6 +19,8 @@
     "graphql-subscriptions": "^2.0.0",
     "image-size": "^1.0.1",
     "lodash": "^4.17.21",
+    "mammoth": "^1.7.1",
+    "pdf-parser": "^1.0.5",
     "xml": "^1.0.1"
   },
   "devDependencies": {

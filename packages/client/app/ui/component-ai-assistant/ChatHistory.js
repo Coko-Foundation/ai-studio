@@ -6,6 +6,7 @@ import { debounce } from 'lodash'
 import { CssAssistantContext } from './hooks/CssAssistantContext'
 import { htmlTagNames } from './utils'
 import logoSmall from '../../../static/AI Design Studio-Icon.svg'
+import userSmall from '../../../static/user-icon.svg'
 
 const chatFadeIn = keyframes`
   0% {
@@ -109,16 +110,16 @@ const MessageHeader = styled.div`
 `
 
 const MessageContent = styled.div`
-  border-left: 1px solid #0002;
+  border-left: 3px solid #0002;
   display: flex;
   flex-direction: column;
   margin: 3px
-    calc(var(--message-header-gap) + var(--profile-picture-size) + 1px);
-  padding: 0 var(--message-header-gap);
+    calc(var(--message-header-gap) + var(--profile-picture-size) - 2px);
+  padding: var(--message-header-gap);
 `
 
 // TODO: pass currentUser as prop
-const ChatHistory = props => {
+const ChatHistory = ({ nomessages, ...props }) => {
   const { selectedCtx, htmlSrc, feedback, deleteLastMessage, settings } =
     useContext(CssAssistantContext)
 
@@ -164,7 +165,7 @@ const ChatHistory = props => {
                 }
                 style={
                   i !== 0
-                    ? { borderTop: '1px solid #0004', paddingTop: '18px' }
+                    ? { borderTop: '1px solid #0002', paddingTop: '18px' }
                     : {}
                 }
               >
@@ -173,9 +174,10 @@ const ChatHistory = props => {
                     <span>
                       <img
                         alt="user-profile"
-                        src="./packages/client/static/Adam.jpg"
+                        src={userSmall}
+                        style={{ background: 'var(--color-blue)' }}
                       />
-                      <strong>@Adam</strong>
+                      <strong>@You</strong>
                     </span>
                   ) : (
                     <span>
@@ -216,15 +218,16 @@ const ChatHistory = props => {
             textAlign: 'center',
           }}
         >
-          {`Make your first prompt related to ${
-            selectedCtx?.node === htmlSrc
-              ? 'the Article'
-              : `this ${
-                  selectedCtx?.tagName
-                    ? htmlTagNames[selectedCtx?.tagName]
-                    : 'selected'
-                }`
-          }`}
+          {nomessages ||
+            `Make your first prompt related to ${
+              selectedCtx?.node === htmlSrc
+                ? 'the Article'
+                : `this ${
+                    selectedCtx?.tagName
+                      ? htmlTagNames[selectedCtx?.tagName]
+                      : 'selected'
+                  }`
+            }`}
         </span>
       )}
     </ChatHistoryContainer>

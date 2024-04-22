@@ -7,7 +7,7 @@ class Embedding extends BaseModel {
 
   constructor(properties) {
     super(properties)
-    this.type = 'settings'
+    this.type = 'embedding'
   }
 
   static get schema() {
