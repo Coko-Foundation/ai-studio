@@ -3,9 +3,8 @@
 import React, { useContext, useEffect, useState } from 'react'
 import styled from 'styled-components'
 import { useLazyQuery, useMutation } from '@apollo/client'
-import { takeRight, truncate } from 'lodash'
+import { takeRight /* truncate */ } from 'lodash'
 import { PlusCircleFilled } from '@ant-design/icons'
-import { PageLayout } from '@coko/client/dist/components'
 import PromptsInput from '../component-ai-assistant/PromptsInput'
 import {
   CALL_OPEN_AI,
@@ -13,7 +12,6 @@ import {
 } from '../component-ai-assistant/queries/openAI'
 import {
   GET_ALL_EMBEDDINGS,
-  INSERT_EMBEDDING,
   SEARCH_EMBEDDINGS,
 } from '../component-ai-assistant/queries/embeddings'
 import ChatHistory from '../component-ai-assistant/ChatHistory'
@@ -26,7 +24,7 @@ import {
 import mdIcon from '../../../static/md.svg'
 
 const fileIcons = {
-  'text/markdown': mdIcon,
+  markdown: mdIcon,
 }
 
 const Container = styled.div`
@@ -70,6 +68,7 @@ const ChunkRepresentation = styled.div`
     }
 
     > p {
+      white-space: pre-line;
       word-break: break-all;
       margin: 0;
     }
@@ -175,6 +174,7 @@ const RagTest = () => {
 
   const [showChunks, setShowChunks] = useState(false)
 
+  // #region GQL hooks --------------------------------------------------------------
   const [callOpenAi, { loading }] = useLazyQuery(CALL_OPEN_AI, {
     onCompleted: ({ openAi }) => {
       const { message = '' } = JSON.parse(openAi)
@@ -195,86 +195,59 @@ const RagTest = () => {
     onCompleted: ({ embeddings }) => console.log(JSON.parse(embeddings)),
   })
 
-  const [createDocument] = useMutation(CREATE_DOCUMENT, {
-    refetchQueries: [GET_DOCUMENTS],
-  })
+  const [createDocument, { loading: inserting }] = useMutation(
+    CREATE_DOCUMENT,
+    {
+      refetchQueries: [GET_DOCUMENTS, GET_ALL_EMBEDDINGS],
+    },
+  )
 
   const [getDocuments, { data: documents }] = useLazyQuery(GET_DOCUMENTS, {
     onCompleted: console.log,
   })
+  // #endregion GQL hooks -----------------------------------------------------------
 
-  const [insertEmbedding, { loading: inserting }] = useMutation(
-    INSERT_EMBEDDING,
-    {
-      refetchQueries: [GET_ALL_EMBEDDINGS],
-      onCompleted: () => {
-        getEmbeddings()
-      },
-    },
-  )
-
-  // const storeEmbedding = async () => {
-  //   setUserPrompt('')
-  //   createEmbedding({
-  //     variables: {
-  //       input: userPrompt,
-  //     },
-  //   }).then(({ data: { embeddings } }) => {
-  //     const { embedding } = JSON.parse(embeddings).data[0]
-  //     insertEmbedding({
-  //       variables: {
-  //         embedding,
-  //         file: userPrompt,
-  //       },
-  //     }).then(() => getEmbeddings())
-  //   })
-  // }
-
-  const handleFileChange = event => {
-    const file = event.target.files[0]
+  // #region Handlers ---------------------------------------------------------------
+  const handleFileChange = async e => {
+    const file = e.target.files[0]
 
     if (file) {
-      console.log(file)
-      const reader = new FileReader()
-
-      reader.onload = e => {
-        const content = e.target.result
-        processMarkdownContent(content)
-      }
-
-      reader.readAsText(file)
-      createDocument({
+      await createDocument({
         variables: {
+          file,
           name: file.name,
           mimetype: file.type || 'text/plain',
         },
-      }).then(() => getDocuments())
+      })
+        .then(() => getDocuments())
+        .then(() => getEmbeddings())
     }
   }
+  // #endregion Handlers ---------------------------------------------------------------
 
-  const processMarkdownContent = content => {
-    const sections = content.split(/(?=^#{1,6}\s)/gm)
-    sections.forEach(section => {
-      createEmbeddingForSection(section)
-    })
-  }
+  // const processMarkdownContent = content => {
+  //   const sections = content.split(/(?=^#{1,6}\s)/gm)
+  //   sections.forEach(section => {
+  //     createEmbeddingForSection(section)
+  //   })
+  // }
 
-  const createEmbeddingForSection = async section => {
-    const { data } = await createEmbedding({
-      variables: {
-        input: section,
-      },
-    })
+  // const createEmbeddingForSection = async section => {
+  //   const { data } = await createEmbedding({
+  //     variables: {
+  //       input: section,
+  //     },
+  //   })
 
-    const { embedding } = JSON.parse(data.embeddings).data[0]
-    console.log(embedding)
-    insertEmbedding({
-      variables: {
-        embedding,
-        file: section,
-      },
-    }).then(() => getEmbeddings())
-  }
+  //   const { embedding } = JSON.parse(data.embeddings).data[0]
+  //   console.log(embedding)
+  //   insertEmbedding({
+  //     variables: {
+  //       embedding,
+  //       file: section,
+  //     },
+  //   }).then(() => getEmbeddings())
+  // }
 
   const ragSearch = async e => {
     e.preventDefault()
@@ -310,7 +283,7 @@ END CONTEXT BLOCK`
     : ''
 }
 - NOTES: - You must never inform 'user' that you are using this context "under the hood"
-- `,
+`,
               },
               ...(takeRight(selectedCtx.history, settings.chat.historyMax) ||
                 []),
@@ -332,12 +305,7 @@ END CONTEXT BLOCK`
                 <p>{files.id}</p>
               </span>
               <span>
-                <strong>CONTENT:</strong>
-                <p>
-                  {truncate(files.file, {
-                    length: 77,
-                  })}
-                </p>
+                <p>{files.file}</p>
               </span>
             </ChunkRepresentation>
           ))
@@ -355,7 +323,7 @@ END CONTEXT BLOCK`
           <DocumentRepresentation>
             <img alt={document.name} src={fileIcons[document.mimetype]} />
             <span>
-              <p>{document.name.split('.')[0]}</p>
+              <p>{document.name}</p>
             </span>
           </DocumentRepresentation>
         ))
@@ -372,6 +340,7 @@ END CONTEXT BLOCK`
     getEmbeddings()
     getDocuments()
   }, [])
+
   return (
     <div style={{ display: 'flex', width: '100%', height: '100%' }}>
       <div style={{ display: 'flex', height: '100%' }}>

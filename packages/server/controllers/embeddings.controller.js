@@ -5,9 +5,9 @@ const embeddings = async input => {
     const CHAT_GPT_URL = 'https://api.openai.com/v1/embeddings'
     // const CHAT_GPT_URL = config.has('chatGPT.url') && config.get('chatGPT.url')
 
-    const CHAT_GPT_KEY = process.env.CHAT_GPT_KEY || ''
+    const OPENAI_API_KEY = process.env.OPENAI_API_KEY || ''
 
-    if (!CHAT_GPT_KEY) {
+    if (!OPENAI_API_KEY) {
       throw new Error('Missing access key')
     }
 
@@ -20,7 +20,7 @@ const embeddings = async input => {
       {
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${CHAT_GPT_KEY}`,
+          Authorization: `Bearer ${OPENAI_API_KEY}`,
         },
       },
     )

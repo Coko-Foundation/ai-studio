@@ -12,7 +12,7 @@ exports.up = knex => {
       .defaultTo(knex.fn.now())
     table.string('name').notNullable()
     table.string('mimetype').notNullable()
-    // table.uuid('fileId').notNullable()
+    table.text('fileUrl').notNullable()
   })
 }
 

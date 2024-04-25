@@ -6,9 +6,9 @@ const openAi = async (input, history = []) => {
   try {
     const CHAT_GPT_URL = 'https://api.openai.com/v1/chat/completions'
 
-    const CHAT_GPT_KEY = process.env.CHAT_GPT_KEY || ''
+    const OPENAI_API_KEY = process.env.OPENAI_API_KEY || ''
 
-    if (!CHAT_GPT_KEY) {
+    if (!OPENAI_API_KEY) {
       throw new Error('Missing access key')
     }
 
@@ -29,7 +29,7 @@ const openAi = async (input, history = []) => {
       {
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${CHAT_GPT_KEY}`,
+          Authorization: `Bearer ${OPENAI_API_KEY}`,
         },
       },
     )

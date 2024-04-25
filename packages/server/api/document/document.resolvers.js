@@ -3,10 +3,10 @@ const {
   getDocuments,
 } = require('../../controllers/document.controller')
 
-const createDocumentResolver = async (_, { name, mimetype }, context) => {
+const createDocumentResolver = async (_, { name, mimetype, file }, context) => {
   try {
-    await createDocument({ name, mimetype })
-    return { name, mimetype }
+    await createDocument({ name, mimetype, file })
+    return { name, mimetype, file }
   } catch (error) {
     throw new Error(error)
   }

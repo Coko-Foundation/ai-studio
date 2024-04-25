@@ -2,6 +2,7 @@ type Document {
   id: ID
   name: String!
   mimetype: String!
+  fileUrl: String!
 }
 
 type Section {
@@ -20,6 +21,6 @@ extend type Query {
 }
 
 extend type Mutation {
-  createDocument(name: String!, mimetype: String!): Document!
+  createDocument(name: String!, mimetype: String!, file: Upload!): Document!
   createSection(documentId: ID!, content: String!): Section!
 }

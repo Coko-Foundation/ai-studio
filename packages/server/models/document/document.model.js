@@ -19,7 +19,7 @@ class Document extends BaseModel {
         id: { type: 'string', format: 'uuid' },
         name: { type: 'string' },
         mimetype: { type: 'string' },
-        // fileId: { type: 'string', format: 'uuid' },
+        fileUrl: { type: 'string' },
         created: { type: 'string', format: 'date-time' },
       },
     }
@@ -43,8 +43,8 @@ class Document extends BaseModel {
     return this.query().select('*').from(this.tableName)
   }
 
-  static async createDocument(name, mimetype) {
-    return this.insert({ name, mimetype })
+  static async createDocument(name, mimetype, fileUrl = 'no-url') {
+    return this.insert({ name, mimetype, fileUrl })
   }
 }
 

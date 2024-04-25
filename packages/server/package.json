@@ -14,6 +14,7 @@
     "@coko/server": "^3.10.1",
     "archiver": "^5.3.1",
     "axios": "^0.26.1",
+    "cheerio": "^1.0.0-rc.12",
     "config": "^3.3.6",
     "docx": "^7.3.0",
     "graphql-subscriptions": "^2.0.0",
