@@ -19,6 +19,7 @@ class Embedding extends BaseModel {
         created: { type: 'string', format: 'date-time' },
         file: { type: 'string' },
         embedding: { type: 'array', items: { type: 'number' } },
+        storedObjectKey: { type: 'string' },
       },
     }
   }
@@ -42,10 +43,11 @@ class Embedding extends BaseModel {
       .limit(limit)
   }
 
-  static async insertNewEmbedding(file, embedding) {
+  static async insertNewEmbedding(file, embedding, storedObjectKey) {
     return this.query().insert({
       file,
       embedding,
+      storedObjectKey,
     })
   }
 }

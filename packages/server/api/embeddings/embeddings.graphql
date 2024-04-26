@@ -3,6 +3,7 @@ type Embedding {
   created: String!
   file: String!
   embedding: [Float!]!
+  storedObjectKey: String!
 }
 
 extend type Query {

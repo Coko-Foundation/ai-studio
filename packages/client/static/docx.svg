@@ -1,0 +1,151 @@
+
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" xmlns:xlink="http://www.w3.org/1999/xlink" preserveAspectRatio="none" x="0px" y="0px" width="43px" height="59px" viewBox="0 0 43 59">
+<defs>
+<g id="FILES_2_Layer0_0_FILL">
+<path fill="#003399" stroke="none" d="
+M 31.45 46.05
+L 31.1 46.05 31.1 60.5 31.45 60.5 31.45 46.05
+M 5.55 46.05
+Q 3.72265625 46.1349609375 2.3 47.7 0.85 49.3 0.85 51.5
+L 0.85 55.05
+Q 0.85 57.25 2.3 58.85 3.72265625 60.4150390625 5.55 60.5 5.649609375 60.5 5.75 60.5
+L 31.1 60.5 31.1 46.05 5.55 46.05 Z"/>
+
+<path fill="#F8F8F8" stroke="none" d="
+M 31.1 17.45
+L 24.45 17.45 24.45 10.9 -5.65 10.9
+Q -6.75 10.9 -6.75 12
+L -6.75 59.6
+Q -6.75 63.9 -2.5 63.9
+L 28.95 63.9
+Q 31.1 63.9 31.1 61.75
+L 31.1 60.5 5.75 60.5
+Q 5.649609375 60.5 5.55 60.5 3.6 60.5 2.1 58.85 0.65 57.25 0.65 55.05
+L 0.65 51.5
+Q 0.65 49.3 2.1 47.7 3.6 46.05 5.55 46.05
+L 31.1 46.05 31.1 17.45
+M 0.1 18.9
+L 18.6 18.9 0.1 18.9
+M 0.1 24.45
+L 10.95 24.45 0.1 24.45
+M 13.45 35.55
+L 17.45 35.55 13.45 35.55
+M 0.1 30
+L 5.45 30 0.1 30
+M 0.1 41.1
+L 2.9 41.1 0.1 41.1
+M 0.1 35.55
+L 10.95 35.55 0.1 35.55
+M 5.45 41.1
+L 11.2 41.1 5.45 41.1
+M 7.95 30
+L 17.45 30 7.95 30
+M 20 35.55
+L 24.25 35.55 20 35.55
+M 20 30
+L 24.25 30 20 30
+M 13.45 24.45
+L 24.25 24.45 13.45 24.45
+M 31.1 17.45
+L 24.45 10.9 24.45 17.45 31.1 17.45 Z"/>
+</g>
+
+<path id="FILES_2_Layer0_0_1_STROKES" stroke="#000033" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" fill="none" d="
+M 31.1 60.5
+L 31.1 61.75
+Q 31.1 63.9 28.95 63.9
+L -2.5 63.9
+Q -6.75 63.9 -6.75 59.6
+L -6.75 12
+Q -6.75 10.9 -5.65 10.9
+L 24.45 10.9 31.1 17.45 31.1 46.05 31.1 60.5 Z"/>
+
+<path id="FILES_2_Layer0_0_2_STROKES" stroke="#000033" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" fill="none" d="
+M 31.1 17.45
+L 24.45 17.45 24.45 10.9
+M 0.1 18.9
+L 18.6 18.9
+M 0.1 24.45
+L 10.95 24.45
+M 13.45 35.55
+L 17.45 35.55
+M 0.1 30
+L 5.45 30
+M 0.1 41.1
+L 2.9 41.1
+M 0.1 35.55
+L 10.95 35.55
+M 5.45 41.1
+L 11.2 41.1
+M 7.95 30
+L 17.45 30
+M 20 35.55
+L 24.25 35.55
+M 20 30
+L 24.25 30
+M 13.45 24.45
+L 24.25 24.45"/>
+
+<font horiz-adv-x="2048">
+<!--  Font Name: Gadugi Bold
+Vendor ID: MS  
+© 2018 Microsoft Corporation. All Rights Reserved.
+http://www.microsoft.com/typography/fonts/
+URL for more Information: http://www.adobe.com/go/font_vendor_id?ID=MS&Name=Gadugi&PSName=Gadugi-Bold&applanguage=en_US-->
+<font-face font-family="Gadugi_Bold" units-per-em="2048" ascent="2210" descent="514"/>
+
+<glyph unicode="D" horiz-adv-x="1510" d="
+M 487 1171
+L 487 262 647 262
+Q 857 262 977 388 1096 514 1096 731 1096 936 978 1053 859 1171 645 1171
+L 487 1171 Z
+M 164 0
+L 164 1434 672 1434
+Q 1436 1434 1436 735 1436 400 1228 200 1019 0 672 0
+L 164 0 Z"/>
+
+<glyph unicode="O" horiz-adv-x="1553" d="
+M 784 1180
+Q 614 1180 514 1052 414 925 414 715 414 502 514 378 614 254 776 254 943 254 1041 374 1139 495 1139 709 1139 932 1044 1056 949 1180 784 1180 Z
+M 770 -25
+Q 462 -25 268 175 74 376 74 698 74 1038 271 1248 468 1458 793 1458 1100 1458 1290 1257 1479 1056 1479 727 1479 389 1283 182 1086 -25 770 -25 Z"/>
+
+<glyph unicode="C" horiz-adv-x="1278" d="
+M 1192 51
+Q 1035 -25 782 -25 452 -25 263 169 74 363 74 686 74 1030 287 1244 499 1458 838 1458 1048 1458 1192 1405
+L 1192 1094
+Q 1048 1180 864 1180 662 1180 538 1053 414 926 414 709 414 501 531 377 648 254 846 254 1035 254 1192 346
+L 1192 51 Z"/>
+
+<glyph unicode="X" horiz-adv-x="1342" d="
+M 1335 0
+L 952 0 705 467
+Q 691 493 676 563
+L 672 563
+Q 665 530 639 463
+L 391 0 6 0 463 717 45 1434 438 1434 643 1004
+Q 667 953 686 883
+L 690 883
+Q 702 925 735 1008
+L 963 1434 1323 1434 893 723 1335 0 Z"/>
+</font>
+</defs>
+
+<g transform="matrix( 1, 0, 0, 1, 21.5,29.9) ">
+<g transform="matrix( 1, 0, 0, 1, -12.35,-37.4) ">
+<use xlink:href="#FILES_2_Layer0_0_FILL"/>
+
+<use xlink:href="#FILES_2_Layer0_0_1_STROKES"/>
+
+<use xlink:href="#FILES_2_Layer0_0_2_STROKES"/>
+</g>
+
+<g transform="matrix( 1, 0, 0, 1, -7.45,11.1) ">
+<clipPath id="Mask_Mask_1">
+<rect x="-2" y="-2" width="26.4" height="13.6" fill="#FFFFFF" stroke="none"/>
+</clipPath>
+
+<text clip-path="url(#Mask_Mask_1)" writing-mode="lr"><tspan x="0" y="7.65" baseline-shift="0%" kerning="auto" font-family="Gadugi_Bold" font-weight="bold" font-size="8" fill="#FFFFFF" xml:space="preserve">DOCX</tspan></text>
+</g>
+</g>
+</svg>

@@ -21,6 +21,6 @@ extend type Query {
 }
 
 extend type Mutation {
-  createDocument(name: String!, mimetype: String!, file: Upload!): Document!
+  createDocument(file: Upload!): Document!
   createSection(documentId: ID!, content: String!): Section!
 }

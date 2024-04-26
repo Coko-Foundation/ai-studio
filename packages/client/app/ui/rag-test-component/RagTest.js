@@ -22,9 +22,13 @@ import {
   GET_DOCUMENTS,
 } from '../component-ai-assistant/queries/documentAndSections'
 import mdIcon from '../../../static/md.svg'
+import pdfIcon from '../../../static/pdf.svg'
+import docxIcon from '../../../static/docx.svg'
 
 const fileIcons = {
-  markdown: mdIcon,
+  md: mdIcon,
+  docx: docxIcon,
+  pdf: pdfIcon,
 }
 
 const Container = styled.div`
@@ -215,8 +219,6 @@ const RagTest = () => {
       await createDocument({
         variables: {
           file,
-          name: file.name,
-          mimetype: file.type || 'text/plain',
         },
       })
         .then(() => getDocuments())
@@ -224,30 +226,6 @@ const RagTest = () => {
     }
   }
   // #endregion Handlers ---------------------------------------------------------------
-
-  // const processMarkdownContent = content => {
-  //   const sections = content.split(/(?=^#{1,6}\s)/gm)
-  //   sections.forEach(section => {
-  //     createEmbeddingForSection(section)
-  //   })
-  // }
-
-  // const createEmbeddingForSection = async section => {
-  //   const { data } = await createEmbedding({
-  //     variables: {
-  //       input: section,
-  //     },
-  //   })
-
-  //   const { embedding } = JSON.parse(data.embeddings).data[0]
-  //   console.log(embedding)
-  //   insertEmbedding({
-  //     variables: {
-  //       embedding,
-  //       file: section,
-  //     },
-  //   }).then(() => getEmbeddings())
-  // }
 
   const ragSearch = async e => {
     e.preventDefault()

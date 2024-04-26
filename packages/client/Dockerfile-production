@@ -1,0 +1,35 @@
+# IMAGE FOR BUILDING
+FROM node:18
+
+RUN apt-get update \ 
+    && apt-get upgrade -y \
+    && apt-get install -y
+
+WORKDIR /home/node/app
+
+COPY package.json .
+COPY yarn.lock .
+
+RUN yarn install --frozen-lockfile --production
+
+COPY . .
+
+ARG server_url
+
+ENV SERVER_URL=$server_url
+
+RUN yarn coko-client-build
+
+######################################################################
+######################################################################
+
+# IMAGE FOR RUNNING
+
+FROM node:18
+
+RUN apt-get update && apt-get install -y
+RUN npm install --global serve
+
+USER node
+
+COPY --from=0 /home/node/app/_build ./_build

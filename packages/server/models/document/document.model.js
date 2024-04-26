@@ -1,5 +1,6 @@
 /* eslint-disable global-require */
-const { BaseModel } = require('@coko/server')
+const { BaseModel, deleteFiles, logger } = require('@coko/server')
+const { list } = require('@coko/server/src/services/fileStorage')
 
 class Document extends BaseModel {
   static get tableName() {
@@ -45,6 +46,25 @@ class Document extends BaseModel {
 
   static async createDocument(name, mimetype, fileUrl = 'no-url') {
     return this.insert({ name, mimetype, fileUrl })
+  }
+
+  static async deleteFolder() {
+    try {
+      const listResult = await list()
+
+      const objectsInFolder = listResult.Contents.filter(object =>
+        object.Key.startsWith(this.name),
+      )
+
+      const objectKeysToDelete = objectsInFolder.map(object => object.Key)
+
+      await deleteFiles(objectKeysToDelete)
+      await this.query().delete().where('id', this.id)
+      logger.info('Folder deleted successfully.')
+    } catch (error) {
+      logger.error('Error deleting folder:', error)
+      throw error
+    }
   }
 }
 

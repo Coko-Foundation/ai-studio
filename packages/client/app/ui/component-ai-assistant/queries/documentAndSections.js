@@ -1,10 +1,9 @@
 import { gql } from '@apollo/client'
 
 export const CREATE_DOCUMENT = gql`
-  mutation CreateDocument($name: String!, $mimetype: String!, $file: Upload!) {
-    createDocument(name: $name, mimetype: $mimetype, file: $file) {
-      name
-      mimetype
+  mutation CreateDocument($file: Upload!) {
+    createDocument(file: $file) {
+      id
     }
   }
 `

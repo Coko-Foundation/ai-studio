@@ -7,6 +7,7 @@ exports.up = knex => {
         .notNullable()
         .defaultTo(knex.fn.now())
       table.text('file')
+      table.text('stored_object_key')
       table.text('type')
       table
         .timestamp('updated', { useTz: true })

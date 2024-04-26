@@ -18,6 +18,7 @@ export const GET_ALL_EMBEDDINGS = gql`
       created
       file
       embedding
+      storedObjectKey
     }
   }
 `
@@ -29,6 +30,7 @@ export const INSERT_EMBEDDING = gql`
       created
       file
       embedding
+      storedObjectKey
     }
   }
 `
