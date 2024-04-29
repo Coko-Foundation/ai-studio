@@ -15,8 +15,9 @@ RUN yarn install --frozen-lockfile --production
 COPY . .
 
 ARG server_url
-
+ENV NODE_ENV='production'
 ENV SERVER_URL=$server_url
+ENV CLIENT_FAVICON_PATH='../static/favicon.png'
 
 RUN yarn coko-client-build
 

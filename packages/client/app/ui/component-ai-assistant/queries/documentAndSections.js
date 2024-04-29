@@ -24,7 +24,7 @@ export const GET_DOCUMENTS = gql`
       id
       name
       mimetype
-      fileUrl
+      sectionsKeys
     }
   }
 `

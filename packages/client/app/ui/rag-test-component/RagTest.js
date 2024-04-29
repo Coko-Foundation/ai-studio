@@ -24,6 +24,7 @@ import {
 import mdIcon from '../../../static/md.svg'
 import pdfIcon from '../../../static/pdf.svg'
 import docxIcon from '../../../static/docx.svg'
+import Each from '../component-ai-assistant/utils/Each'
 
 const fileIcons = {
   md: mdIcon,
@@ -73,7 +74,7 @@ const ChunkRepresentation = styled.div`
 
     > p {
       white-space: pre-line;
-      word-break: break-all;
+      word-break: break-word;
       margin: 0;
     }
   }
@@ -92,6 +93,8 @@ const DocumentRepresentation = styled.div`
   padding: 10px;
   margin: 5px;
   width: 150px;
+  word-break: break-all;
+
   > img {
     width: 50px;
   }
@@ -274,9 +277,16 @@ END CONTEXT BLOCK`
 
   const chunksOrDocs = () => {
     if (showChunks) {
-      return filesRepresentation?.getAllEmbeddings?.length > 0 ? (
-        filesRepresentation.getAllEmbeddings
-          .map(files => (
+      return (
+        <Each
+          condition={filesRepresentation?.getAllEmbeddings?.length > 0}
+          fallback={
+            <p style={{ color: '#777', textAlign: 'center' }}>
+              There is no sections added to the knowledge base
+            </p>
+          }
+          of={filesRepresentation?.getAllEmbeddings}
+          render={files => (
             <ChunkRepresentation>
               <span>
                 <strong>ID:</strong>
@@ -286,30 +296,29 @@ END CONTEXT BLOCK`
                 <p>{files.file}</p>
               </span>
             </ChunkRepresentation>
-          ))
-          .reverse()
-      ) : (
-        <p style={{ color: '#777', textAlign: 'center' }}>
-          There is no sections added to the knowledge base
-        </p>
+          )}
+        />
       )
     }
 
-    return documents?.getDocuments?.length > 0 ? (
-      documents.getDocuments
-        .map(document => (
+    return (
+      <Each
+        condition={documents?.getDocuments?.length > 0}
+        fallback={
+          <p style={{ color: '#777', textAlign: 'center' }}>
+            There is no document added to the knowledge base
+          </p>
+        }
+        of={documents?.getDocuments}
+        render={document => (
           <DocumentRepresentation>
             <img alt={document.name} src={fileIcons[document.mimetype]} />
             <span>
               <p>{document.name}</p>
             </span>
           </DocumentRepresentation>
-        ))
-        .reverse()
-    ) : (
-      <p style={{ color: '#777', textAlign: 'center' }}>
-        There is no document added to the knowledge base
-      </p>
+        )}
+      />
     )
   }
 

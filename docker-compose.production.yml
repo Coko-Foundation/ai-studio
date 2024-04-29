@@ -10,9 +10,6 @@ services:
     command: ['npx', 'serve', '-p', '4000', '--single', './_build']
     ports:
       - ${CLIENT_PORT:-4000}:4000
-    volumes:
-      - ./packages/client/app:/home/node/app/app
-      - ./packages/client/static:/home/node/app/static
 
   server:
     build:

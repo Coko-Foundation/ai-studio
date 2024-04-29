@@ -2,7 +2,7 @@ type Document {
   id: ID
   name: String!
   mimetype: String!
-  fileUrl: String!
+  sectionsKeys: [String!]
 }
 
 type Section {

@@ -29,13 +29,6 @@ const createDocument = async ({ file }, options = {}) => {
             ),
           )
 
-          logger.info(
-            `\x1b[33mUploaded Chunks${JSON.stringify(uploadedChunks).replaceAll(
-              '},',
-              '}\n\x1b[32',
-            )}`,
-          )
-
           await Promise.all(
             sections.map((section, i) =>
               embeddings(section).then(data =>
@@ -47,7 +40,8 @@ const createDocument = async ({ file }, options = {}) => {
               ),
             ),
           )
-          return Document.createDocument(dirName, extension, 'nourl')
+          const sectionsKeys = sections.map((_, i) => uploadedChunks[i][0].key)
+          return Document.createDocument(dirName, extension, sectionsKeys)
         } catch (error) {
           logger.error(error)
           throw error

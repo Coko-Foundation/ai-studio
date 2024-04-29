@@ -1,5 +1,6 @@
 const { logger } = require('@coko/server')
 const mammoth = require('mammoth')
+const pdfParse = require('pdf-parse')
 const { callOn } = require('../utils')
 
 const splitFileContent = async file => {
@@ -40,6 +41,17 @@ const splitFileContent = async file => {
             filename,
           )
         },
+        pdf: async () => {
+          const data = await pdfParse(buffer)
+          const content = data.text
+          const headingPattern = /^[A-Z].*\n/gm
+          return generateChunks(
+            content,
+            headingPattern,
+            maxSectionLength,
+            filename,
+          )
+        },
       }
 
       const sections = callOn(extension, processors)
@@ -59,14 +71,13 @@ module.exports = {
 function generateChunks(content, headingPattern, maxSectionLength, filename) {
   logger.info(`\x1b[32mProcessing ${filename}`)
 
-  let sectionsAfterHeadingSplit = content.split(headingPattern)
+  const splittedByHeadings = content
+    .split(headingPattern)
+    .filter(section => section.trim() !== '')
+
   const headingMatch = content.match(headingPattern)
 
-  sectionsAfterHeadingSplit = sectionsAfterHeadingSplit.filter(
-    section => section.trim() !== '',
-  )
-
-  const splitSectionByMaxLength = (section, maxLength) => {
+  const splitByMaxLength = (section, maxLength) => {
     const senetences = section.split('.')
     const splitSections = []
     let currentSection = ''
@@ -87,18 +98,16 @@ function generateChunks(content, headingPattern, maxSectionLength, filename) {
     return splitSections
   }
 
-  const splitSectionsWithHeadings = sectionsAfterHeadingSplit.flatMap(
-    (section, i) => {
-      const heading = headingMatch[i]?.trim() || section.split('\n')[0]
+  const addHeadings = splittedByHeadings.flatMap((section, i) => {
+    const heading = headingMatch[i]?.trim() || section.split('\n')[0]
 
-      const splitSections = splitSectionByMaxLength(section, maxSectionLength)
+    const splitSections = splitByMaxLength(section, maxSectionLength)
 
-      return splitSections.map(
-        (fragment, fragmentIndex) =>
-          `FILE NAME: "${filename}"\nSECTION: "${heading}"\nFRAGMENT INDEX: ${fragmentIndex}\nCONTENT: ${fragment}`,
-      )
-    },
-  )
+    return splitSections.map(
+      (fragment, fragmentIndex) =>
+        `FILE NAME: "${filename}"\nSECTION: "${heading}"\nFRAGMENT INDEX: ${fragmentIndex}\nCONTENT: ${fragment}`,
+    )
+  })
 
-  return splitSectionsWithHeadings
+  return addHeadings
 }

@@ -7,6 +7,10 @@ class Document extends BaseModel {
     return 'documents'
   }
 
+  static get jsonAttributes() {
+    return ['sectionsKeys']
+  }
+
   constructor(properties) {
     super(properties)
     this.type = 'document'
@@ -20,7 +24,7 @@ class Document extends BaseModel {
         id: { type: 'string', format: 'uuid' },
         name: { type: 'string' },
         mimetype: { type: 'string' },
-        fileUrl: { type: 'string' },
+        sectionsKeys: { type: 'array', items: { type: 'string' } },
         created: { type: 'string', format: 'date-time' },
       },
     }
@@ -44,8 +48,8 @@ class Document extends BaseModel {
     return this.query().select('*').from(this.tableName)
   }
 
-  static async createDocument(name, mimetype, fileUrl = 'no-url') {
-    return this.insert({ name, mimetype, fileUrl })
+  static async createDocument(name, mimetype, sectionsKeys) {
+    return this.insert({ name, mimetype, sectionsKeys })
   }
 
   static async deleteFolder() {
