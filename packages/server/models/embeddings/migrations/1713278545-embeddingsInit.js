@@ -24,7 +24,7 @@ exports.up = knex => {
       return knex.raw(`
         CREATE INDEX embeddings_embedding_idx
         ON embeddings_table USING hnsw (embedding vector_cosine_ops)
-        WITH (m = 16, ef_construction = 100);
+        WITH (m = 24, ef_construction = 200);
       `)
     })
 }

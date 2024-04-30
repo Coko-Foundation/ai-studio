@@ -1549,7 +1549,7 @@
   dependencies:
     tslib "^1.9.3"
 
-"@xmldom/xmldom@^0.8.6":
+"@xmldom/xmldom@^0.8.10", "@xmldom/xmldom@^0.8.6":
   version "0.8.10"
   resolved "https://registry.yarnpkg.com/@xmldom/xmldom/-/xmldom-0.8.10.tgz#a1337ca426aa61cef9fe15b5b28e340a72f6fa99"
   integrity sha512-2WALfTl4xo2SkGCYRt6rDTFfk9R1czmBvUQy12gK2KuRKIpWEhcbbzy8EZXtz/jkRqHX8bFEc6FC1HjX4TUWYw==
@@ -7543,6 +7543,13 @@ pdf-parser@^1.0.5:
   integrity sha512-57abulap1s4GYqaDVZdbXxA7h4GOGnmYvU8fJlI03VbuQCQnj6nZmMB0Ed1qsRehNPtQiqAjPnJFIWdR5BB9qQ==
   dependencies:
     node-ensure "^0.0.0"
+
+pdf2json@^3.1.0:
+  version "3.1.0"
+  resolved "https://registry.yarnpkg.com/pdf2json/-/pdf2json-3.1.0.tgz#5b27822bb50c53b47c9e1c6d3026d9a7244925af"
+  integrity sha512-DFu5/923R4sdysKD+lrPEsm67trQjgdpxT0Y2PVVLCYA0W4nGBCsBqckus7lGGRfLCnKKpdoK0WWJyFYpYIJbQ==
+  dependencies:
+    "@xmldom/xmldom" "^0.8.10"
 
 pg-boss@^5.2.0:
   version "5.2.3"

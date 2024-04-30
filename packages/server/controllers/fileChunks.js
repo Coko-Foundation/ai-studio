@@ -1,7 +1,6 @@
 const { logger } = require('@coko/server')
 const mammoth = require('mammoth')
 const pdfParse = require('pdf-parse')
-const { callOn } = require('../utils')
 
 const splitFileContent = async file => {
   const { createReadStream, filename } = await file
@@ -15,12 +14,12 @@ const splitFileContent = async file => {
       chunks.push(chunk)
     })
 
-    readStream.on('end', () => {
+    readStream.on('end', async () => {
       const buffer = Buffer.concat(chunks)
       logger.info(`file: ${filename}`)
 
       const processors = {
-        md: () => {
+        md: async () => {
           const content = buffer.toString('utf8')
           const headingPattern = /(?=^#{1,6}\s)/gm
           return generateChunks(
@@ -54,7 +53,7 @@ const splitFileContent = async file => {
         },
       }
 
-      const sections = callOn(extension, processors)
+      const sections = await processors[extension]()
       resolve(sections)
     })
 
@@ -98,16 +97,17 @@ function generateChunks(content, headingPattern, maxSectionLength, filename) {
     return splitSections
   }
 
-  const addHeadings = splittedByHeadings.flatMap((section, i) => {
+  const fragmentWithHeading = splittedByHeadings.flatMap((section, i) => {
     const heading = headingMatch[i]?.trim() || section.split('\n')[0]
 
     const splitSections = splitByMaxLength(section, maxSectionLength)
 
-    return splitSections.map(
-      (fragment, fragmentIndex) =>
-        `FILE NAME: "${filename}"\nSECTION: "${heading}"\nFRAGMENT INDEX: ${fragmentIndex}\nCONTENT: ${fragment}`,
-    )
+    return splitSections.map((fragment, fragmentIndex) => ({
+      fragment: `FILE NAME: "${filename}"\nSECTION: "${heading}"\nFRAGMENT INDEX: ${fragmentIndex}\nCONTENT: ${fragment}`,
+      fragmentIndex,
+      heading,
+    }))
   })
 
-  return addHeadings
+  return fragmentWithHeading
 }

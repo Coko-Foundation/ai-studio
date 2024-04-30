@@ -1,5 +1,6 @@
 /* stylelint-disable no-descending-specificity */
 import React, { useContext, useEffect, useRef } from 'react'
+import ReactMarkdown from 'react-markdown'
 import styled, { keyframes } from 'styled-components'
 import { fadeIn } from '@coko/client'
 import { debounce } from 'lodash'
@@ -116,6 +117,52 @@ const MessageContent = styled.div`
   margin: 3px
     calc(var(--message-header-gap) + var(--profile-picture-size) - 2px);
   padding: var(--message-header-gap);
+
+  * {
+    line-height: 1.3;
+    margin: 5px;
+  }
+
+  p {
+    margin: 0;
+    padding-left: 15px;
+  }
+
+  ol,
+  ul {
+    padding: 0 0.5rem;
+    display: flex;
+    flex-direction: column;
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+
+    * {
+      margin: 0;
+      padding: 0;
+    }
+
+    strong {
+      padding: 0.1rem 0.5rem;
+      border: 1px solid #0002;
+      margin-bottom: 0.2rem;
+      box-shadow: 0 0 2px #0002;
+      background-color: #e5e5e5;
+      border-radius: 0.8rem;
+    }
+
+    p {
+      margin-bottom: 10px;
+    }
+
+    &::before {
+      margin-right: 5px;
+      align-self: flex-start;
+      content: '•';
+    }
+  }
 `
 
 // TODO: pass currentUser as prop
@@ -203,7 +250,10 @@ const ChatHistory = ({ nomessages, ...props }) => {
                   )}
                   {forgotten && <small>- forgotten -</small>}
                 </MessageHeader>
-                <MessageContent>{content}</MessageContent>
+
+                <MessageContent>
+                  <ReactMarkdown>{content}</ReactMarkdown>
+                </MessageContent>
               </MessageContainer>
             </span>
           )
