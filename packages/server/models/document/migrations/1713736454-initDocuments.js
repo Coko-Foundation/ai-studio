@@ -11,7 +11,7 @@ exports.up = knex => {
       .notNullable()
       .defaultTo(knex.fn.now())
     table.string('name').notNullable()
-    table.string('mimetype').notNullable()
+    table.string('extension').notNullable()
     table.jsonb('sectionsKeys').notNullable()
   })
 }

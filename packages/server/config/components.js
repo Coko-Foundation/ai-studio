@@ -8,5 +8,4 @@ module.exports = [
   './models/settings',
   './models/embeddings',
   './models/document',
-  './models/section',
 ]

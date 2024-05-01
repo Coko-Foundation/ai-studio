@@ -23,7 +23,7 @@ export const GET_DOCUMENTS = gql`
     getDocuments {
       id
       name
-      mimetype
+      extension
       sectionsKeys
     }
   }

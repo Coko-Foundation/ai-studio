@@ -1,6 +1,9 @@
 const { logger } = require('@coko/server')
 const mammoth = require('mammoth')
-const pdfParse = require('pdf-parse')
+const fs = require('fs')
+const path = require('path')
+const pdf2html = require('pdf2html')
+const cheerio = require('cheerio')
 
 const splitFileContent = async file => {
   const { createReadStream, filename } = await file
@@ -22,7 +25,7 @@ const splitFileContent = async file => {
         md: async () => {
           const content = buffer.toString('utf8')
           const headingPattern = /(?=^#{1,6}\s)/gm
-          return generateChunks(
+          return generateChunksFromText(
             content,
             headingPattern,
             maxSectionLength,
@@ -30,26 +33,68 @@ const splitFileContent = async file => {
           )
         },
         docx: async () => {
-          const result = await mammoth.extractRawText({ buffer })
-          const content = result.value
-          const headingPattern = /^[A-Z].*\n/gm
-          return generateChunks(
-            content,
-            headingPattern,
+          const arrayBuffer = buffer.buffer.slice(
+            buffer.byteOffset,
+            buffer.byteOffset + buffer.byteLength,
+          )
+
+          logger.info(arrayBuffer instanceof ArrayBuffer)
+
+          const result = await mammoth
+            .convertToHtml(
+              {
+                buffer,
+                arrayBuffer,
+              },
+              { file },
+            )
+            .catch(err => {
+              logger.error(err)
+            })
+
+          logger.info('result')
+
+          const html = result.value
+
+          const blocks = generateChunksFromHtml(
+            html,
             maxSectionLength,
             filename,
           )
+
+          return blocks
         },
         pdf: async () => {
-          const data = await pdfParse(buffer)
-          const content = data.text
-          const headingPattern = /^[A-Z].*\n/gm
-          return generateChunks(
-            content,
-            headingPattern,
-            maxSectionLength,
-            filename,
-          )
+          const tempPdfPath = path.join(__dirname, '..', 'temp.pdf')
+
+          try {
+            fs.writeFileSync(tempPdfPath, buffer)
+            logger.info('PDF content written to temp.pdf successfully.')
+          } catch (err) {
+            logger.error('Error writing PDF content:', err)
+            reject(err)
+            return
+          }
+
+          try {
+            const html = await pdf2html.html(tempPdfPath)
+            logger.info('PDF converted to HTML successfully.')
+            logger.info(html.substring(0, 500))
+
+            const blocks = generateChunksFromHtml(
+              html,
+              maxSectionLength,
+              filename,
+            )
+
+            fs.unlinkSync(tempPdfPath)
+
+            // eslint-disable-next-line consistent-return
+            return blocks
+          } catch (err) {
+            logger.error('Error converting PDF to HTML:', err)
+            reject(err)
+          }
         },
       }
 
@@ -67,8 +112,12 @@ module.exports = {
   splitFileContent,
 }
 
-function generateChunks(content, headingPattern, maxSectionLength, filename) {
-  logger.info(`\x1b[32mProcessing ${filename}`)
+function generateChunksFromText(
+  content,
+  headingPattern,
+  maxSectionLength,
+  filename,
+) {
 
   const splittedByHeadings = content
     .split(headingPattern)
@@ -110,4 +159,74 @@ function generateChunks(content, headingPattern, maxSectionLength, filename) {
   })
 
   return fragmentWithHeading
+}
+
+function generateChunksFromHtml(htmlContent, maxSectionLength, filename) {
+  logger.info(`Processing HTML content`)
+
+  const $ = cheerio.load(htmlContent)
+  $('img').remove()
+
+  const blocks = []
+  const headings = []
+
+  const iterable = [...$('body')[0].childNodes]
+  let currentSection = ''
+
+  iterable.forEach(child => {
+    if (['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].includes(child.tagName)) {
+      const headingText = cheerio.load(child).text().trim()
+      headings.push(headingText)
+
+      if (currentSection.trim()) {
+        blocks.push({
+          heading: headingText,
+          content: currentSection,
+        })
+        currentSection = ''
+      }
+    }
+
+    currentSection += cheerio.load(child).html()
+  })
+
+  if (currentSection.trim()) {
+    blocks.push({
+      heading: headings[headings.length - 1],
+      content: currentSection,
+    })
+  }
+
+  const splitByMaxLng = blocks
+    .map(({ heading, content }) => {
+      const sentences = content.split('.')
+      const splitSections = []
+      let currentSec = ''
+      sentences.forEach(sentence => {
+        if (currentSec.length + sentence.length + 1 > maxSectionLength) {
+          splitSections.push(currentSec.trim())
+          currentSec = ''
+        }
+
+        currentSec += `${sentence}. `
+      })
+
+      if (currentSec.length > 0) {
+        splitSections.push(currentSec.trim())
+      }
+
+      return splitSections.map((fragment, fragmentIndex) => ({
+        fragment: `FILE NAME: "${filename}"\nSECTION: "${heading}"\nFRAGMENT INDEX: ${fragmentIndex}\nCONTENT: ${fragment}`,
+        fragmentIndex,
+        heading,
+      }))
+    })
+    .flat()
+
+  return splitByMaxLng
+    .map(chunk => ({
+      ...chunk,
+      fragment: chunk.fragment.replace(/<[^>]*>?/gm, ''),
+    }))
+    .flat()
 }

@@ -23,31 +23,46 @@ const createDocument = async ({ file }, options = {}) => {
             sections.map(section => {
               const hashedFilename = crypto.randomBytes(6).toString('hex')
               const forceObjectKeyValue = `${dirName}/${hashedFilename}.txt`
-              return fileStorage.upload(section.fragment, filename, {
-                forceObjectKeyValue,
-              })
+              return fileStorage.upload(
+                section.fragment,
+                `${hashedFilename}.txt`,
+                {
+                  forceObjectKeyValue,
+                },
+              )
             }),
           )
 
+          logger.info(`Generating Embeddings`)
           await Promise.all(
-            sections.map(
-              ({ fragment }, i) =>
-                // fragment will not be used here when 'stream file from s3 to get the content' is solved
-                // this will map sectionKeys instead
-                // provisional until i can reproduce the embedding bug again
-                typeof fragment === 'string' &&
-                embeddings(fragment).then(data =>
-                  Embedding.insertNewEmbedding(
-                    fragment,
-                    JSON.parse(data).data[0].embedding,
-                    uploadedChunks[i][0].key,
-                  ),
-                ),
+            sections.map(({ fragment }, i) =>
+              // fragment will not be used here when 'stream file from s3 to get the content' is solved
+              // this will map sectionKeys instead
+              // provisional until i can reproduce the embedding bug again
+              typeof fragment === 'string'
+                ? embeddings(fragment).then(data =>
+                    Embedding.insertNewEmbedding(
+                      fragment,
+                      JSON.parse(data).data[0].embedding,
+                      uploadedChunks[i][0].key,
+                    ),
+                  )
+                : true,
             ),
           )
+          logger.info(`Embeddings generated successfully`)
+
           // Use sectionKeys to stream the .txts through s3.getObject() ??
           const sectionsKeys = sections.map((_, i) => uploadedChunks[i][0].key)
-          return Document.createDocument(dirName, extension, sectionsKeys)
+
+          const document = await Document.createDocument(
+            dirName,
+            extension,
+            sectionsKeys,
+            tr,
+          )
+
+          return document
         } catch (error) {
           logger.error(error)
           throw error

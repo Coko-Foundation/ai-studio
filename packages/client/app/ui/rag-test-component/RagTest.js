@@ -312,7 +312,7 @@ END CONTEXT BLOCK`
         of={documents?.getDocuments}
         render={document => (
           <DocumentRepresentation>
-            <img alt={document.name} src={fileIcons[document.mimetype]} />
+            <img alt={document.name} src={fileIcons[document.extension]} />
             <span>
               <p>{document.name}</p>
             </span>
@@ -356,6 +356,7 @@ END CONTEXT BLOCK`
               </button>
             </span>
             <input
+              accept=".md,.pdf,.docx"
               id="add-file-to-kb"
               onChange={handleFileChange}
               style={{ display: 'none' }}

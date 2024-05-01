@@ -1,7 +1,7 @@
 type Document {
   id: ID
   name: String!
-  mimetype: String!
+  extension: String!
   sectionsKeys: [String!]
 }
 

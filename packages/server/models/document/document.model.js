@@ -1,6 +1,5 @@
 /* eslint-disable global-require */
-const { BaseModel, deleteFiles, logger } = require('@coko/server')
-const { list } = require('@coko/server/src/services/fileStorage')
+const { logger, fileStorage, BaseModel } = require('@coko/server')
 
 class Document extends BaseModel {
   static get tableName() {
@@ -19,11 +18,11 @@ class Document extends BaseModel {
   static get schema() {
     return {
       type: 'object',
-      required: ['name', 'mimetype'],
+      required: ['name', 'extension'],
       properties: {
         id: { type: 'string', format: 'uuid' },
         name: { type: 'string' },
-        mimetype: { type: 'string' },
+        extension: { type: 'string' },
         sectionsKeys: { type: 'array', items: { type: 'string' } },
         created: { type: 'string', format: 'date-time' },
       },
@@ -34,21 +33,13 @@ class Document extends BaseModel {
     return this.query().select('*').from(this.tableName)
   }
 
-  static async createDocument(name, mimetype, sectionsKeys) {
-    return this.insert({ name, mimetype, sectionsKeys })
+  static async createDocument(name, extension, sectionsKeys, tr) {
+    return this.insert({ name, extension, sectionsKeys }, { tr })
   }
 
   static async deleteFolder() {
     try {
-      const listResult = await list()
-
-      const objectsInFolder = listResult.Contents.filter(object =>
-        object.Key.startsWith(this.name),
-      )
-
-      const objectKeysToDelete = objectsInFolder.map(object => object.Key)
-
-      await deleteFiles(objectKeysToDelete)
+      await fileStorage.deleteFiles(this.sectionsKeys)
       await this.query().delete().where('id', this.id)
       logger.info('Folder deleted successfully.')
     } catch (error) {
