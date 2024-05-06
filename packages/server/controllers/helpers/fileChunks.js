@@ -96,6 +96,17 @@ const splitFileContent = async file => {
             reject(err)
           }
         },
+        html: async () => {
+          const html = buffer.toString('utf-8')
+
+          const blocks = generateChunksFromHtml(
+            html,
+            maxSectionLength,
+            filename,
+          )
+
+          return blocks
+        },
       }
 
       const sections = await processors[extension]()
@@ -118,7 +129,6 @@ function generateChunksFromText(
   maxSectionLength,
   filename,
 ) {
-
   const splittedByHeadings = content
     .split(headingPattern)
     .filter(section => section.trim() !== '')
@@ -166,6 +176,7 @@ function generateChunksFromHtml(htmlContent, maxSectionLength, filename) {
 
   const $ = cheerio.load(htmlContent)
   $('img').remove()
+  $('a').remove()
 
   const blocks = []
   const headings = []

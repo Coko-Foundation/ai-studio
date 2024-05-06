@@ -151,16 +151,15 @@ const MessageContent = styled.div`
       box-shadow: 0 0 2px #0002;
       background-color: #e5e5e5;
       border-radius: 0.8rem;
+      &::before {
+        margin-right: 5px;
+        align-self: flex-start;
+        content: '•';
+      }
     }
 
     p {
       margin-bottom: 10px;
-    }
-
-    &::before {
-      margin-right: 5px;
-      align-self: flex-start;
-      content: '•';
     }
   }
 `

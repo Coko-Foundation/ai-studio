@@ -16,7 +16,7 @@ export default createGlobalStyle`
     --color-fill: #50737c;
     --color-fill-1: #6a919b;
     --color-fill-2: #fff;
-    height: calc(100vh - 10px);
+    height: 100vh;
   }
 
   body,

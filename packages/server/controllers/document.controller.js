@@ -1,7 +1,7 @@
 const { useTransaction, logger, fileStorage } = require('@coko/server')
 const crypto = require('crypto')
 const { Document, Embedding } = require('../models')
-const { splitFileContent } = require('./fileChunks')
+const { splitFileContent } = require('./helpers/fileChunks')
 
 const embeddings = require('./openAiEmbeddings.controller')
 
@@ -35,19 +35,20 @@ const createDocument = async ({ file }, options = {}) => {
 
           logger.info(`Generating Embeddings`)
           await Promise.all(
-            sections.map(({ fragment }, i) =>
+            sections.map(({ fragment, heading, fragmentIndex }, i) =>
               // fragment will not be used here when 'stream file from s3 to get the content' is solved
-              // this will map sectionKeys instead
               // provisional until i can reproduce the embedding bug again
-              typeof fragment === 'string'
-                ? embeddings(fragment).then(data =>
-                    Embedding.insertNewEmbedding(
-                      fragment,
-                      JSON.parse(data).data[0].embedding,
-                      uploadedChunks[i][0].key,
-                    ),
-                  )
-                : true,
+              embeddings(fragment).then(data =>
+                Embedding.insertNewEmbedding({
+                  file: fragment,
+                  embedding: JSON.parse(data).data[0].embedding,
+                  storedObjectKey: uploadedChunks[i][0].key,
+                  filename: dirName,
+                  section: heading,
+                  index: fragmentIndex,
+                  trx: tr,
+                }),
+              ),
             ),
           )
           logger.info(`Embeddings generated successfully`)

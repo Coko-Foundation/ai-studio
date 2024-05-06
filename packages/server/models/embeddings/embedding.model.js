@@ -1,4 +1,5 @@
-const { BaseModel, logger } = require('@coko/server')
+const { BaseModel } = require('@coko/server')
+const { callOn } = require('../../utilities/utils')
 
 class Embedding extends BaseModel {
   static get tableName() {
@@ -17,9 +18,10 @@ class Embedding extends BaseModel {
       properties: {
         id: { type: 'string', format: 'uuid' },
         created: { type: 'string', format: 'date-time' },
-        file: { type: 'string' },
+        file: { type: 'string' }, // to be removed when i can stream the file from fh
         embedding: { type: 'array', items: { type: 'number' } },
         storedObjectKey: { type: 'string' },
+        section: { type: 'string' }, // contains the section name and the index separated by "|": "<sectionname>|<index>"
       },
     }
   }
@@ -28,8 +30,17 @@ class Embedding extends BaseModel {
     return this.query().select('*').from(this.tableName)
   }
 
-  static async indexedSimilaritySearch(queryEmbedding, limit = 10) {
-    logger.info(typeof queryEmbedding)
+  static async indexedSimilaritySearch(
+    queryEmbedding,
+    limit = 10,
+    metric = 'cosine',
+  ) {
+    const operator = callOn(metric, {
+      euclidean: () => '<->', // vector_l2_ops
+      cosine: () => '<=>', // vector_cosine_ops
+      inner_product: () => '<#>', // vector_inner_product_ops
+      default: () => '<=>', // default to cosine
+    })
 
     const qEmbedding = JSON.stringify(queryEmbedding)
       .replaceAll('{', '[')
@@ -38,16 +49,24 @@ class Embedding extends BaseModel {
     return this.query()
       .select('*')
       .from(this.tableName)
-      .whereRaw(`embedding <-> ? < ?`, [qEmbedding, 0.7])
-      .orderByRaw(`embedding <-> ? ASC`, [qEmbedding])
+      .whereRaw(`embedding ${operator} ? < ?`, [qEmbedding, 0.7])
+      .orderByRaw(`embedding ${operator} ? ASC`, [qEmbedding])
       .limit(limit)
   }
 
-  static async insertNewEmbedding(file, embedding, storedObjectKey) {
-    return this.query().insert({
+  static async insertNewEmbedding({
+    file,
+    embedding,
+    storedObjectKey,
+    section,
+    index,
+    trx,
+  }) {
+    return this.query(trx).insert({
       file,
       embedding,
       storedObjectKey,
+      section: `${section}|${index}`,
     })
   }
 }

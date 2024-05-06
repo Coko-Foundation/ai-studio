@@ -140,7 +140,7 @@ const Root = styled.div`
   border-radius: 0 8px 8px;
   display: flex;
   flex-direction: column;
-  height: 100%;
+  height: 100vh;
   overflow: hidden;
   position: relative;
   width: 100%;
@@ -168,7 +168,7 @@ const EditorContainer = styled.div`
   background: whitesmoke;
   display: flex;
   filter: ${p => (p.$loading ? 'blur(2px)' : '')};
-  height: calc(100vh - 80px);
+  height: calc(100vh - 70px);
   overflow: auto;
   padding: 40px;
   position: relative;
@@ -228,7 +228,7 @@ const WindowsContainer = styled.div`
 const StyledWindow = styled.div`
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 58px);
+  height: calc(100vh - 47px);
   overflow: hidden;
   position: relative;
   transition: width 0.5s ease;
@@ -662,7 +662,7 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
             <button onClick={scrollToSelectedNode} type="button">
               Selection:{' '}
               {selectedCtx?.node && selectedCtx.node !== htmlSrc
-                ? htmlTagNames[selectedCtx.tagName]
+                ? htmlTagNames[selectedCtx?.tagName]
                 : 'Article'}
             </button>
           </WindowHeading>

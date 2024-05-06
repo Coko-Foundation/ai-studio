@@ -111,7 +111,7 @@ const SelectionBox = ({
       {advancedTools && (
         <RelativeContainer>
           <small className="element-type">
-            {htmlTagNames[selectedCtx.tagName] || 'Element'}
+            {htmlTagNames[selectedCtx?.tagName] || 'Element'}
           </small>
           <span>
             <AddSnippetButton
@@ -304,11 +304,11 @@ const AddSnippetButton = ({ updatePreview }) => {
       ),
     ].filter(Boolean)
 
-    const markedSnip = sorted.find((s) => s.className === markedSnippet)
+    const markedSnip = sorted.find(s => s.className === markedSnippet)
 
     if (markedSnip) {
       sorted.splice(
-        sorted.findIndex((s) => s.className === markedSnippet),
+        sorted.findIndex(s => s.className === markedSnippet),
         1,
       )
       sorted.unshift(markedSnip)
@@ -376,7 +376,7 @@ const AddSnippetButton = ({ updatePreview }) => {
             background: '#fff',
           }}
         >
-          {sortedSnippets.map(({className, elementType, description}) => {
+          {sortedSnippets.map(({ className, elementType, description }) => {
             const searchMatch = searchByName
               ? className
               : htmlTagNames[elementType]?.toLowerCase() || elementType

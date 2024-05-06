@@ -1,8 +1,8 @@
 import { gql } from '@apollo/client'
 
 export const CALL_OPEN_AI = gql`
-  query OpenAi($input: String!, $history: [OpenAiMessage!]) {
-    openAi(input: $input, history: $history)
+  query OpenAi($input: String!, $history: [OpenAiMessage!], $format: String) {
+    openAi(input: $input, history: $history, format: $format)
   }
 `
 

@@ -2,7 +2,7 @@ const axios = require('axios')
 
 // const logger = require('@coko/server')
 
-const openAi = async (input, history = []) => {
+const openAi = async (input, history = [], format = 'json_object') => {
   try {
     const CHAT_GPT_URL = 'https://api.openai.com/v1/chat/completions'
 
@@ -23,7 +23,7 @@ const openAi = async (input, history = []) => {
             content: input,
           },
         ],
-        // response_format: { type: 'json_object' },
+        response_format: { type: format },
         temperature: 0,
       },
       {

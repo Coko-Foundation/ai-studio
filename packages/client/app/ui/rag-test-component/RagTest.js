@@ -243,7 +243,7 @@ const RagTest = () => {
       searchEmbeddings({
         variables: {
           queryEmbedding: embedding,
-          limit: 3,
+          limit: 5,
         },
       }).then(({ data }) => {
         selectedCtx.history.push({ role: 'user', content: prompt })
@@ -269,39 +269,36 @@ END CONTEXT BLOCK`
               ...(takeRight(selectedCtx.history, settings.chat.historyMax) ||
                 []),
             ],
+            format: 'text',
           },
         })
       })
     })
   }
 
-  const chunksOrDocs = () => {
-    if (showChunks) {
-      return (
-        <Each
-          condition={filesRepresentation?.getAllEmbeddings?.length > 0}
-          fallback={
-            <p style={{ color: '#777', textAlign: 'center' }}>
-              There is no sections added to the knowledge base
-            </p>
-          }
-          of={filesRepresentation?.getAllEmbeddings}
-          render={files => (
-            <ChunkRepresentation>
-              <span>
-                <strong>ID:</strong>
-                <p>{files.id}</p>
-              </span>
-              <span>
-                <p>{files.file}</p>
-              </span>
-            </ChunkRepresentation>
-          )}
-        />
-      )
-    }
-
-    return (
+  const chunksOrDocs = () =>
+    showChunks ? (
+      <Each
+        condition={filesRepresentation?.getAllEmbeddings?.length > 0}
+        fallback={
+          <p style={{ color: '#777', textAlign: 'center' }}>
+            There is no sections added to the knowledge base
+          </p>
+        }
+        of={[...filesRepresentation.getAllEmbeddings].reverse()}
+        render={files => (
+          <ChunkRepresentation>
+            <span>
+              <strong>ID:</strong>
+              <p>{files.id}</p>
+            </span>
+            <span>
+              <p>{files.file}</p>
+            </span>
+          </ChunkRepresentation>
+        )}
+      />
+    ) : (
       <Each
         condition={documents?.getDocuments?.length > 0}
         fallback={
@@ -320,7 +317,6 @@ END CONTEXT BLOCK`
         )}
       />
     )
-  }
 
   useEffect(() => {
     setSelectedCtx({ history: [] })
@@ -356,7 +352,7 @@ END CONTEXT BLOCK`
               </button>
             </span>
             <input
-              accept=".md,.pdf,.docx"
+              accept=".md,.pdf,.docx,.html"
               id="add-file-to-kb"
               onChange={handleFileChange}
               style={{ display: 'none' }}

@@ -8,6 +8,6 @@ type EmbeddingResponse {
 }
 
 extend type Query {
-  openAi(input: String!, history: [OpenAiMessage!]): String!
+  openAi(input: String!, history: [OpenAiMessage!], format: String): String!
   embeddings(input: String!): String!
 }

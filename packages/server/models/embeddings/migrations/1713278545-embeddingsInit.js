@@ -8,6 +8,7 @@ exports.up = knex => {
         .defaultTo(knex.fn.now())
       table.text('file')
       table.text('stored_object_key')
+      table.text('section')
       table.text('type')
       table
         .timestamp('updated', { useTz: true })
