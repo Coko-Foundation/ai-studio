@@ -19,12 +19,14 @@ import { CssAssistantContext } from '../component-ai-assistant/hooks/CssAssistan
 import ChatBubble from '../component-ai-assistant/ChatBubble'
 import {
   CREATE_DOCUMENT,
+  DELETE_DOCUMENT,
   GET_DOCUMENTS,
 } from '../component-ai-assistant/queries/documentAndSections'
 import mdIcon from '../../../static/md.svg'
 import pdfIcon from '../../../static/pdf.svg'
 import docxIcon from '../../../static/docx.svg'
 import Each from '../component-ai-assistant/utils/Each'
+import { DeleteIcon } from '../component-ai-assistant/utils'
 
 const fileIcons = {
   md: mdIcon,
@@ -87,6 +89,7 @@ const DocumentRepresentation = styled.div`
   flex-direction: column;
   flex-wrap: wrap;
   gap: 10px;
+  position: relative;
   border-radius: 10px;
   border: 1px solid #0002;
   box-shadow: 0 0 5px #0002;
@@ -94,7 +97,13 @@ const DocumentRepresentation = styled.div`
   margin: 5px;
   width: 150px;
   word-break: break-all;
-
+  button {
+    position: absolute;
+    right: 0;
+    > svg {
+      width: 20px;
+    }
+  }
   > img {
     width: 50px;
   }
@@ -212,6 +221,10 @@ const RagTest = () => {
   const [getDocuments, { data: documents }] = useLazyQuery(GET_DOCUMENTS, {
     onCompleted: console.log,
   })
+
+  const [deleteDocument] = useMutation(DELETE_DOCUMENT, {
+    refetchQueries: [GET_DOCUMENTS, GET_ALL_EMBEDDINGS],
+  })
   // #endregion GQL hooks -----------------------------------------------------------
 
   // #region Handlers ---------------------------------------------------------------
@@ -309,6 +322,9 @@ END CONTEXT BLOCK`
         of={documents?.getDocuments}
         render={document => (
           <DocumentRepresentation>
+            <DeleteIcon
+              onClick={() => deleteDocument({ variables: { id: document.id } })}
+            />
             <img alt={document.name} src={fileIcons[document.extension]} />
             <span>
               <p>{document.name}</p>

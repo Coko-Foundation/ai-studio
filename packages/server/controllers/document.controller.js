@@ -87,7 +87,17 @@ const getDocuments = async () => {
   }
 }
 
+const deleteFolder = async id => {
+  try {
+    return Document.deleteFolder(id)
+  } catch (e) {
+    logger.error('folder could not be deleted')
+    throw new Error(e)
+  }
+}
+
 module.exports = {
   createDocument,
   getDocuments,
+  deleteFolder,
 }

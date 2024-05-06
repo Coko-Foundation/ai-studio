@@ -1,5 +1,6 @@
 /* eslint-disable global-require */
 const { logger, fileStorage, BaseModel } = require('@coko/server')
+const Embedding = require('../embeddings/embedding.model')
 
 class Document extends BaseModel {
   static get tableName() {
@@ -37,10 +38,26 @@ class Document extends BaseModel {
     return this.insert({ name, extension, sectionsKeys }, { tr })
   }
 
-  static async deleteFolder() {
+  static async deleteFolder(id) {
     try {
-      await fileStorage.deleteFiles(this.sectionsKeys)
-      await this.query().delete().where('id', this.id)
+      if (!id) {
+        throw new Error('ID is required to delete a folder.')
+      }
+
+      const document = await this.query().findOne({ id })
+
+      if (!document) {
+        logger.error(`Document with ID ${id} not found.`)
+        throw new Error(`Document with ID ${id} not found.`)
+      }
+
+      await fileStorage.deleteFiles(document.sectionsKeys)
+      await Embedding.query()
+        .delete()
+        .whereIn('storedObjectKey', document.sectionsKeys)
+
+      await this.query().delete().where('id', id)
+
       logger.info('Folder deleted successfully.')
     } catch (error) {
       logger.error('Error deleting folder:', error)

@@ -1,4 +1,4 @@
-const { BaseModel } = require('@coko/server')
+const { BaseModel, logger } = require('@coko/server')
 const { callOn } = require('../../utilities/utils')
 
 class Embedding extends BaseModel {
@@ -68,6 +68,32 @@ class Embedding extends BaseModel {
       storedObjectKey,
       section: `${section}|${index}`,
     })
+  }
+
+  static async deleteByStoredObjectKey(storedObjectKey) {
+    try {
+      const result = await this.query()
+        .delete()
+        .where('storedObjectKey', storedObjectKey)
+
+      if (result) {
+        logger.info(
+          `Successfully deleted embeddings with storedObjectKey: ${storedObjectKey}`,
+        )
+        return true
+      }
+
+      logger.warn(
+        `No embeddings found with storedObjectKey: ${storedObjectKey}`,
+      )
+      return false
+    } catch (error) {
+      logger.error(
+        `Error deleting embeddings with storedObjectKey: ${storedObjectKey}`,
+        error,
+      )
+      throw error
+    }
   }
 }
 
