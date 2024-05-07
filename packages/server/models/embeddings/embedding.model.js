@@ -14,11 +14,10 @@ class Embedding extends BaseModel {
   static get schema() {
     return {
       type: 'object',
-      required: ['file', 'embedding'],
+      required: ['embedding'],
       properties: {
         id: { type: 'string', format: 'uuid' },
         created: { type: 'string', format: 'date-time' },
-        file: { type: 'string' }, // to be removed when i can stream the file from fh
         embedding: { type: 'array', items: { type: 'number' } },
         storedObjectKey: { type: 'string' },
         section: { type: 'string' }, // contains the section name and the index separated by "|": "<sectionname>|<index>"
@@ -42,6 +41,7 @@ class Embedding extends BaseModel {
       default: () => '<=>', // default to cosine
     })
 
+    // TODO: find a way to avoid this
     const qEmbedding = JSON.stringify(queryEmbedding)
       .replaceAll('{', '[')
       .replaceAll('}', ']')
@@ -55,7 +55,6 @@ class Embedding extends BaseModel {
   }
 
   static async insertNewEmbedding({
-    file,
     embedding,
     storedObjectKey,
     section,
@@ -63,7 +62,6 @@ class Embedding extends BaseModel {
     trx,
   }) {
     return this.query(trx).insert({
-      file,
       embedding,
       storedObjectKey,
       section: `${section}|${index}`,

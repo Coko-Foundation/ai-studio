@@ -22,3 +22,15 @@ export const DELETE_DOCUMENT = gql`
     deleteFolder(id: $id)
   }
 `
+
+export const GET_FILE = gql`
+  query GetFile($key: String!) {
+    getFile(key: $key)
+  }
+`
+
+export const GET_FILES_FROM_DOCUMENT = gql`
+  query GetFilesFromDocument($id: ID!, $start: Int, $length: Int) {
+    getFilesFromDocument(id: $id, start: $start, length: $length)
+  }
+`

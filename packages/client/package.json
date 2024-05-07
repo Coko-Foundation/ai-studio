@@ -9,6 +9,7 @@
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "dependencies": {
+    "@ant-design/icons": "^5.1.4",
     "@apollo/client": "^3.6.8",
     "@codemirror/lang-css": "^6.2.1",
     "@coko/client": "^0.0.60",

@@ -64,6 +64,29 @@ class Document extends BaseModel {
       throw error
     }
   }
+
+  static async getSlicedSectionsKeysById(id, start = 0, length = null) {
+    const document = await this.query().findOne({ id })
+
+    if (!document) {
+      logger.error(`Document with ID ${id} not found.`)
+      throw new Error(`Document with ID ${id} not found.`)
+    }
+
+    if (length !== null) {
+      const lengthToPass =
+        length <= document.sectionsKeys.length - 1
+          ? length
+          : document.sectionsKeys.length - 1 - start
+
+      document.sectionsKeys = document.sectionsKeys.slice(
+        start,
+        start + lengthToPass,
+      )
+    }
+
+    return document.sectionsKeys
+  }
 }
 
 module.exports = Document

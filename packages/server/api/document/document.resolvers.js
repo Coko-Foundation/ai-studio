@@ -4,7 +4,10 @@ const {
   createDocument,
   getDocuments,
   deleteFolder,
+  getFileContents,
 } = require('../../controllers/document.controller')
+
+const { Document } = require('../../models')
 
 const createDocumentResolver = async (_, { file }, ctx) => {
   try {
@@ -34,9 +37,42 @@ const deleteFolderResolver = async (_, { id }, context) => {
   }
 }
 
+const getFileResolver = async (_, { key }, ctx) => {
+  try {
+    const object = await getFileContents(key)
+    return object
+  } catch (error) {
+    logger.error('Error getting file')
+    throw new Error('Failed to get file')
+  }
+}
+
+const getFilesFromDocumentResolver = async (_, { id, start, length }, ctx) => {
+  try {
+    const slicedStoredObjectKeys = await Document.getSlicedSectionsKeysById(
+      id,
+      start,
+      length,
+    )
+
+    logger.info(`\x1b[33m ${JSON.stringify(slicedStoredObjectKeys)}`)
+
+    const files = await Promise.all(
+      slicedStoredObjectKeys.map(key => getFileContents(key)),
+    )
+
+    return files
+  } catch (error) {
+    logger.error('Error getting files')
+    throw new Error('Failed to get files')
+  }
+}
+
 module.exports = {
   Query: {
     getDocuments: getDocumentsResolver,
+    getFile: getFileResolver,
+    getFilesFromDocument: getFilesFromDocumentResolver,
   },
   Mutation: {
     createDocument: createDocumentResolver,

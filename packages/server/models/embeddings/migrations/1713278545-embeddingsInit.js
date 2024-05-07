@@ -6,7 +6,6 @@ exports.up = knex => {
         .timestamp('created', { useTz: true })
         .notNullable()
         .defaultTo(knex.fn.now())
-      table.text('file')
       table.text('stored_object_key')
       table.text('section')
       table.text('type')

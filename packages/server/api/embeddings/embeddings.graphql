@@ -1,7 +1,6 @@
 type Embedding {
   id: ID!
   created: String!
-  file: String!
   embedding: [Float!]!
   storedObjectKey: String!
 }

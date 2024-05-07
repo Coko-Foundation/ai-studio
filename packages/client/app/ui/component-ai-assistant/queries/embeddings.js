@@ -5,8 +5,8 @@ export const SEARCH_EMBEDDINGS = gql`
     searchEmbeddings(queryEmbedding: $queryEmbedding, limit: $limit) {
       id
       created
-      file
       embedding
+      storedObjectKey
     }
   }
 `
@@ -16,7 +16,6 @@ export const GET_ALL_EMBEDDINGS = gql`
     getAllEmbeddings {
       id
       created
-      file
       embedding
       storedObjectKey
     }
@@ -28,7 +27,6 @@ export const INSERT_EMBEDDING = gql`
     insertEmbedding(file: $file, embedding: $embedding) {
       id
       created
-      file
       embedding
       storedObjectKey
     }

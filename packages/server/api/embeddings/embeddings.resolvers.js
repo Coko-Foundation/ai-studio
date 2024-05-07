@@ -4,8 +4,8 @@ const searchEmbeddingsResolver = async (_, { queryEmbedding, limit = 10 }) => {
   return Embedding.indexedSimilaritySearch(queryEmbedding, limit)
 }
 
-const insertEmbeddingResolver = async (_, { file, embedding }) => {
-  return Embedding.insertNewEmbedding(file, embedding)
+const insertEmbeddingResolver = async (_, { embedding }) => {
+  return Embedding.insertNewEmbedding(embedding)
 }
 
 const getAllEmbeddingsResolver = async () => {
