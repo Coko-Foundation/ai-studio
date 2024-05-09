@@ -1,6 +1,5 @@
 /* stylelint-disable no-descending-specificity */
 import React, { useContext, useEffect, useRef } from 'react'
-import ReactMarkdown from 'react-markdown'
 import styled, { keyframes } from 'styled-components'
 import { fadeIn } from '@coko/client'
 import { debounce } from 'lodash'
@@ -218,9 +217,7 @@ const ChatHistory = ({ nomessages, ...props }) => {
                   {forgotten && <small>- forgotten -</small>}
                 </MessageHeader>
 
-                <MessageContent>
-                  <ReactMarkdown>{content}</ReactMarkdown>
-                </MessageContent>
+                <MessageContent>{content}</MessageContent>
               </MessageContainer>
             </span>
           )
