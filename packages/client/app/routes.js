@@ -11,6 +11,7 @@ import {
 } from './ui/component-ai-assistant/utils'
 import RagTest from './ui/rag-test-component/RagTest'
 import AIStudioLogoSquare from '../static/AI Design Studio-Icon.svg'
+import TalkToYourDocsImg from '../static/TTYD.svg'
 
 // TODO: Remove when db is set up
 const passedSettings = loadFromLs('storedsession')?.settings
@@ -28,6 +29,11 @@ const FlexCol = styled.div`
   text-decoration: none;
   font-size: 18px;
   color: #888;
+
+  img {
+    height: 180px;
+    object-fit: contain;
+  }
 `
 
 const StyledLink = styled(Link)`
@@ -77,7 +83,20 @@ const Home = () => {
           </p>
         </FlexCol>
       </StyledLink>
-      <StyledLink to="/ragtest">Talk to your documents</StyledLink>
+      <StyledLink to="/ragtest">
+        <FlexCol>
+          <img alt="Talk to your Documents" src={TalkToYourDocsImg} />
+          <p
+            style={{
+              alignSelf: 'center',
+              marginTop: '25px',
+              paddingLeft: '0.5rem',
+            }}
+          >
+            Talk to your Documents
+          </p>
+        </FlexCol>
+      </StyledLink>
     </div>
   )
 }

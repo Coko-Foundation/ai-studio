@@ -1,16 +1,7 @@
-/* eslint-disable jsx-a11y/no-static-element-interactions */
-/* eslint-disable jsx-a11y/click-events-have-key-events */
-/* eslint-disable react/no-unknown-property */
-/* eslint-disable no-console */
-import React, { useContext, useEffect, useRef, useState } from 'react'
+import React, { useContext, useEffect } from 'react'
 import styled from 'styled-components'
 import { useLazyQuery, useMutation } from '@apollo/client'
-import { takeRight /* truncate */ } from 'lodash'
-import {
-  ArrowLeftOutlined,
-  ArrowRightOutlined,
-  PlusCircleFilled,
-} from '@ant-design/icons'
+import { takeRight } from 'lodash'
 import PromptsInput from '../component-ai-assistant/PromptsInput'
 import {
   CALL_OPEN_AI,
@@ -27,19 +18,7 @@ import {
   GET_FILE,
   GET_FILES_FROM_DOCUMENT,
 } from '../component-ai-assistant/queries/documentAndSections'
-import mdIcon from '../../../static/md.svg'
-import pdfIcon from '../../../static/pdf.svg'
-import docxIcon from '../../../static/docx.svg'
-import Each from '../component-ai-assistant/utils/Each'
-import { DeleteIcon } from '../component-ai-assistant/utils'
-
-// TODO: decompose & refactor this mess
-
-const fileIcons = {
-  md: mdIcon,
-  docx: docxIcon,
-  pdf: pdfIcon,
-}
+import { Files } from './Files'
 
 const systemMessageRAG = (data, embeddingsFilesContent) => {
   return `You are a part of a RAG system, called "Talk to your documents". 'user' will ask questions about documents, users can upload these documents and ask you about them. user queries will first search for a embeddings vector db and then your context will be augmented, and then you must answer to that query using the following document fragments as context(see below).
@@ -55,6 +34,12 @@ END CONTEXT BLOCK`
 - NOTES: - You must never inform 'user' that you are using this context "under the hood"
 `
 }
+
+const Root = styled.div`
+  display: flex;
+  height: 100%;
+  width: 100%;
+`
 
 const Container = styled.div`
   background-color: #f5f5f5;
@@ -75,120 +60,6 @@ const Header = styled.div`
   gap: 10px;
   width: 100%;
   z-index: 9;
-`
-
-const ChunkRepresentation = styled.div`
-  background-color: #fff;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  font-size: 12px;
-  border-radius: 5px;
-  border: 1px solid #0002;
-  box-shadow: 0 0 5px #0002;
-  padding: 15px;
-  margin: 5px;
-  width: 320px;
-  > span {
-    display: flex;
-    gap: 5px;
-
-    strong {
-      color: var(--color-blue);
-    }
-
-    > p {
-      white-space: pre-line;
-      word-break: break-word;
-      margin: 0;
-    }
-  }
-`
-
-const DocumentRepresentation = styled.div`
-  align-items: center;
-  background-color: #fff;
-  display: flex;
-  flex-direction: column;
-  flex-wrap: wrap;
-  gap: 10px;
-  height: fit-content;
-  position: relative;
-  border-radius: 10px;
-  border: 1px solid ${p => (p.$selected ? '#058' : '#0002')};
-  box-shadow: 0 0 5px #0002;
-  padding: 10px;
-  margin: 5px;
-  width: 150px;
-  word-break: break-all;
-  button {
-    position: absolute;
-    right: 0;
-    > svg {
-      width: 20px;
-    }
-  }
-  > img {
-    width: 50px;
-  }
-  > span {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-
-    > p {
-      color: var(--color-blue);
-      margin: 0;
-    }
-  }
-`
-
-const FileManager = styled.div`
-  display: flex;
-  z-index: 15;
-  border-right: 1px solid #0233;
-  background: #fafafa;
-  flex-direction: column;
-  height: 100%;
-  align-items: center;
-  position: relative;
-  overflow-y: scroll;
-  min-width: 360px;
-  max-width: 360px;
-  > :first-child {
-    position: fixed;
-    align-items: center;
-    border-bottom: 1px solid var(--color-blue-alpha);
-    background-color: #023;
-    padding: 3px;
-    width: 364px;
-    > span {
-      padding: 0.2rem 0.5rem;
-      width: 100%;
-
-      > button {
-        background: none;
-        border: none;
-        outline: none;
-        border-bottom: 3px solid;
-        color: #fff;
-        cursor: pointer;
-      }
-    }
-  }
-
-  label {
-    color: #fff;
-    cursor: pointer;
-  }
-`
-
-const FilePicker = styled.label`
-  padding: 0.2rem;
-  svg {
-    width: 1.5em;
-    height: 1.5em;
-  }
 `
 
 const Chat = styled(ChatHistory)`
@@ -213,11 +84,9 @@ const RagTest = () => {
     settings,
   } = useContext(CssAssistantContext)
 
-  const [showChunks, setShowChunks] = useState(false)
-  const [selectedDocument, setSelectedDocument] = useState(null)
-  const fileInputRef = useRef(null)
-
   // #region GQL hooks --------------------------------------------------------------
+
+  // #region OpenAI -------------------------------------
   const [callOpenAi, { loading }] = useLazyQuery(CALL_OPEN_AI, {
     onCompleted: ({ openAi }) => {
       const { message = '' } = JSON.parse(openAi)
@@ -228,14 +97,14 @@ const RagTest = () => {
     },
   })
 
-  const [getFile] = useLazyQuery(GET_FILE)
-
   const [searchEmbeddings, { loading: searching }] =
     useLazyQuery(SEARCH_EMBEDDINGS)
 
-  const [createEmbedding] = useLazyQuery(CALL_EMBEDDINGS, {
-    onCompleted: ({ embeddings }) => console.log(JSON.parse(embeddings)),
-  })
+  const [createEmbedding] = useLazyQuery(CALL_EMBEDDINGS)
+  // #endregion OpenAI ----------------------------------
+
+  // #region Documents and Embeddings -------------------
+  const [getDocuments, { data: documents }] = useLazyQuery(GET_DOCUMENTS)
 
   const [createDocument, { loading: inserting }] = useMutation(
     CREATE_DOCUMENT,
@@ -244,38 +113,19 @@ const RagTest = () => {
     },
   )
 
-  const [getDocuments, { data: documents }] = useLazyQuery(GET_DOCUMENTS, {
-    onCompleted: console.log,
-  })
-
-  const [
-    getFileContent,
-    { data: filesRepresentation, loading: fileChunksLoading },
-  ] = useLazyQuery(GET_FILES_FROM_DOCUMENT, {
-    onCompleted: console.log,
-  })
-
   const [deleteDocument] = useMutation(DELETE_DOCUMENT, {
     refetchQueries: [GET_DOCUMENTS],
   })
-  // #endregion GQL hooks -----------------------------------------------------------
+
+  const [getSlicedChunksFromDocument, { loading: slicedChunksLoading }] =
+    useLazyQuery(GET_FILES_FROM_DOCUMENT)
+
+  const [getChunkContent] = useLazyQuery(GET_FILE)
+  // #endregion Documents and Embeddings ------------------
+
+  // #endregion GQL hooks ------------------------------------------------------------
 
   // #region Handlers ---------------------------------------------------------------
-  const handleFileChange = async e => {
-    const file = e.target.files[0]
-
-    if (file) {
-      await createDocument({
-        variables: {
-          file,
-        },
-      })
-        .then(() => getDocuments())
-        .finally(() => {
-          fileInputRef.current.value = null
-        })
-    }
-  }
 
   const handleRagSearch = async e => {
     e.preventDefault()
@@ -310,7 +160,7 @@ const RagTest = () => {
 
     const fileContent = await Promise.all(
       data.searchEmbeddings.map(em =>
-        getFile({ variables: { key: em.storedObjectKey } }),
+        getChunkContent({ variables: { key: em.storedObjectKey } }),
       ),
     )
 
@@ -332,195 +182,13 @@ const RagTest = () => {
   }
   // #endregion Handlers ---------------------------------------------------------------
 
-  const chunksOrDocs = () =>
-    showChunks && filesRepresentation?.getFilesFromDocument?.length > 0 ? (
-      <Each
-        condition={
-          !fileChunksLoading &&
-          filesRepresentation?.getFilesFromDocument?.length > 0
-        }
-        fallback={
-          <p style={{ color: '#777', textAlign: 'center' }}>
-            There is no sections added to the knowledge base
-          </p>
-        }
-        of={[...filesRepresentation.getFilesFromDocument]}
-        render={files => (
-          <ChunkRepresentation>
-            <span>
-              <p>{files}</p>
-            </span>
-          </ChunkRepresentation>
-        )}
-      />
-    ) : (
-      <Each
-        condition={documents?.getDocuments?.length > 0}
-        fallback={
-          <p style={{ color: '#777', textAlign: 'center' }}>
-            There is no document added to the knowledge base
-          </p>
-        }
-        of={documents?.getDocuments}
-        render={({ id, extension, name, sectionsKeys }) => (
-          <DocumentRepresentation
-            $selected={selectedDocument?.id === id}
-            data-doc
-            onClick={() => {
-              setSelectedDocument({
-                id,
-                sectionsPage: 0,
-                keysLng: sectionsKeys?.length,
-              })
-            }}
-          >
-            <DeleteIcon onClick={() => deleteDocument({ variables: { id } })} />
-            <img alt={name} src={fileIcons[extension]} />
-            <span>
-              <p>{name}</p>
-              <small>Sections: {sectionsKeys?.length}</small>
-            </span>
-          </DocumentRepresentation>
-        )}
-      />
-    )
-
   useEffect(() => {
     setSelectedCtx({ history: [] })
     getDocuments()
   }, [])
 
-  useEffect(() => {
-    if (selectedDocument) {
-      getFileContent({
-        variables: {
-          id: selectedDocument.id,
-          start: selectedDocument.sectionsPage,
-          length: 10,
-        },
-      })
-    }
-  }, [selectedDocument])
-
   return (
-    <div style={{ display: 'flex', width: '100%', height: '100%' }}>
-      <div style={{ display: 'flex', height: '100%' }}>
-        <FileManager>
-          <span style={{ display: 'flex' }}>
-            <span style={{ display: 'flex' }}>
-              <button
-                onClick={() => setShowChunks(false)}
-                style={{
-                  borderColor:
-                    selectedDocument && showChunks ? 'transparent' : '#fffa',
-                  transition: 'all 0.3s',
-                }}
-                type="button"
-              >
-                Files
-              </button>
-              {selectedDocument && (
-                <button
-                  onClick={() => setShowChunks(true)}
-                  style={{
-                    borderColor: !showChunks ? 'transparent' : '#fffa',
-                    transition: 'all 0.3s',
-                  }}
-                  type="button"
-                >
-                  Sections
-                </button>
-              )}
-              {showChunks &&
-                selectedDocument &&
-                selectedDocument.keysLng > 10 && (
-                  <span
-                    style={{
-                      display: 'flex',
-                      gap: '10px',
-                      marginLeft: '75px',
-                      color: '#fff',
-                      lineHeight: 1.6,
-                      fontSize: '12px',
-                    }}
-                  >
-                    <ArrowLeftOutlined
-                      onClick={() => {
-                        setSelectedDocument(prev => {
-                          const currentPosition = prev.sectionsPage
-
-                          const prevPosition = Math.floor(currentPosition - 10)
-
-                          if (prevPosition < 0) {
-                            const lastPosition = prev.sectionsPage
-
-                            return {
-                              ...prev,
-                              sectionsPage: lastPosition,
-                            }
-                          }
-
-                          return {
-                            ...prev,
-                            sectionsPage: prevPosition,
-                          }
-                        })
-                      }}
-                    />
-                    Page: {(selectedDocument.sectionsPage / 10) * 1 + 1} of{' '}
-                    {Math.ceil(selectedDocument.keysLng / 10)}
-                    <ArrowRightOutlined
-                      onClick={() =>
-                        setSelectedDocument(prev => {
-                          const temp = { ...prev }
-                          const nextPage = temp.sectionsPage + 10
-
-                          const sectionsPage =
-                            (temp.sectionsPage / 10) * 1 >
-                            Math.floor(temp.keysLng / 10) - 1
-                              ? 0
-                              : nextPage
-
-                          return {
-                            ...temp,
-                            sectionsPage,
-                          }
-                        })
-                      }
-                    />
-                  </span>
-                )}
-            </span>
-            <input
-              accept=".md,.pdf,.docx,.html"
-              id="add-file-to-kb"
-              onChange={handleFileChange}
-              ref={fileInputRef}
-              style={{ display: 'none' }}
-              type="file"
-            />
-            <FilePicker for="add-file-to-kb">
-              <PlusCircleFilled />
-            </FilePicker>
-          </span>
-          <div
-            onClick={e => {
-              if (!e.target.dataset.doc) setSelectedDocument(null)
-            }}
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              justifyContent: 'flex-start',
-              gap: '12px',
-              margin: '0 auto',
-              padding: '10px',
-              paddingTop: '46px',
-            }}
-          >
-            {chunksOrDocs()}
-          </div>
-        </FileManager>
-      </div>
+    <Root>
       <Container>
         <Header>
           <ChatBubble />
@@ -531,7 +199,16 @@ const RagTest = () => {
         </Header>
         <Chat nomessages="Talk to your documents" />
       </Container>
-    </div>
+      <div style={{ display: 'flex', height: '100%', zIndex: 15 }}>
+        <Files
+          chunksLoading={slicedChunksLoading}
+          createDocument={createDocument}
+          deleteDocument={deleteDocument}
+          documents={documents?.getDocuments}
+          getChunks={getSlicedChunksFromDocument}
+        />
+      </div>
+    </Root>
   )
 }
 

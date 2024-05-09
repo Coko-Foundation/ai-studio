@@ -112,55 +112,23 @@ const MessageHeader = styled.div`
 
 const MessageContent = styled.div`
   border-left: 3px solid #0002;
-  display: flex;
-  flex-direction: column;
+  /* display: flex;
+  flex-direction: column; */
   margin: 3px
     calc(var(--message-header-gap) + var(--profile-picture-size) - 2px);
   padding: var(--message-header-gap);
-
+  ol {
+    list-style-type: disc;
+  }
   * {
     line-height: 1.3;
-    margin: 5px;
+    display: inline-block;
+    margin: 0;
   }
 
   p {
     margin: 0;
     padding-left: 15px;
-  }
-
-  ol,
-  ul {
-    padding: 0 0.5rem;
-    display: flex;
-    flex-direction: column;
-  }
-
-  li {
-    display: flex;
-    align-items: center;
-
-    * {
-      margin: 0;
-      padding: 0;
-    }
-
-    strong {
-      padding: 0.1rem 0.5rem;
-      border: 1px solid #0002;
-      margin-bottom: 0.2rem;
-      box-shadow: 0 0 2px #0002;
-      background-color: #e5e5e5;
-      border-radius: 0.8rem;
-      &::before {
-        margin-right: 5px;
-        align-self: flex-start;
-        content: '•';
-      }
-    }
-
-    p {
-      margin-bottom: 10px;
-    }
   }
 `
 

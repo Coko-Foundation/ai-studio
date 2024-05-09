@@ -12,6 +12,7 @@ export default createGlobalStyle`
     --color-green-dark: #558151;
     --color-blue: #21799E;
     --color-blue-alpha: #21799e52;
+    --color-blue-alpha-plus: #21799e0f;
     --color-blue-dark: #154a61;
     --color-fill: #50737c;
     --color-fill-1: #6a919b;

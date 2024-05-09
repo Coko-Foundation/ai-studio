@@ -50,8 +50,6 @@ const splitFileContent = async file => {
         buffer.byteOffset + buffer.byteLength,
       )
 
-      logger.info(arrayBuffer instanceof ArrayBuffer)
-
       const result = await mammoth
         .convertToHtml(
           {
@@ -63,8 +61,6 @@ const splitFileContent = async file => {
         .catch(err => {
           logger.error(err)
         })
-
-      logger.info('result')
 
       const html = result.value
 
@@ -87,7 +83,7 @@ const splitFileContent = async file => {
         const html = await pdf2html.html(tempPdfPath)
         logger.info('PDF converted to HTML successfully.')
         logger.info(html.substring(0, 500))
-
+        // fileStorage.upload(html, 'html.html')
         const blocks = generateChunksFromHtml(html, maxSectionLength, filename)
 
         fs.unlinkSync(tempPdfPath)

@@ -43,7 +43,7 @@ const StyledForm = styled.form`
   }
 `
 
-const StyledSpinner = styled.div`
+export const StyledSpinner = styled.div`
   display: flex;
   height: fit-content;
   width: 24px;

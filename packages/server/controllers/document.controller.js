@@ -48,7 +48,6 @@ const createDocument = async ({ file }, options = {}) => {
           logger.info(`Generating Embeddings`)
           await Promise.all(
             sections.map(({ fragment, heading, fragmentIndex }, i) =>
-              // fragment will not be used here when 'stream file from s3 to get the content' is solved
               embeddings(fragment).then(data =>
                 Embedding.insertNewEmbedding({
                   embedding: JSON.parse(data).data[0].embedding,
@@ -63,7 +62,6 @@ const createDocument = async ({ file }, options = {}) => {
           )
           logger.info(`Embeddings generated successfully`)
 
-          // Use sectionKeys to stream the .txts through s3.getObject() ??
           const sectionsKeys = sections.map((_, i) => uploadedChunks[i][0].key)
 
           const document = await Document.createDocument(
