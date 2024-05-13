@@ -12,4 +12,20 @@ export const CALL_EMBEDDINGS = gql`
   }
 `
 
+export const RAG_SEARCH_QUERY = gql`
+  query RagSearch(
+    $input: String!
+    $history: [OpenAiMessage]
+    $historyMax: Int!
+    $embeddingOptions: EmbeddingOptions
+  ) {
+    ragSearch(
+      input: $input
+      history: $history
+      historyMax: $historyMax
+      embeddingOptions: $embeddingOptions
+    )
+  }
+`
+
 export default CALL_OPEN_AI

@@ -4,7 +4,6 @@ import styled from 'styled-components'
 import { debounce } from 'lodash'
 import { rotate360 } from '@pubsweet/ui-toolkit'
 import PropTypes from 'prop-types'
-// import { gql, useLazyQuery } from '@apollo/client'
 import { autoResize, callOn } from './utils'
 import { CssAssistantContext } from './hooks/CssAssistantContext'
 
@@ -25,7 +24,9 @@ const StyledForm = styled.form`
   overflow: auto;
   padding: 0.4rem 0.8rem;
   position: relative;
-  transition: all 0.5s;
+  transition: all 1s;
+  filter: ${p => (p.$enabled ? 'none' : 'grayscale(100%)')};
+  opacity: ${p => (p.$enabled ? '1' : '0.3')};
   width: 500px;
 
   textarea {
@@ -62,7 +63,7 @@ export const StyledSpinner = styled.div`
   }
 `
 
-const PromptsInput = ({ enabled, className, loading, onSend, ...rest }) => {
+const PromptsInput = ({ disabled, className, loading, onSend, ...rest }) => {
   // #region HOOKS ---------------------------------------------------------------------
   const {
     selectedCtx,
@@ -81,12 +82,13 @@ const PromptsInput = ({ enabled, className, loading, onSend, ...rest }) => {
   }, [userPrompt])
 
   const handleChange = ({ target }) => {
-    if (loading) return
+    if (loading || disabled) return
     setUserPrompt(target.value)
     debouncedResize()
   }
 
   const handleKeydown = e => {
+    if (disabled) return
     callOn(e.key, {
       Enter: () => !e.shiftKey && onSend(e),
       ArrowDown: () => {
@@ -120,9 +122,9 @@ const PromptsInput = ({ enabled, className, loading, onSend, ...rest }) => {
   }, 300)
 
   return (
-    <StyledForm $enabled={enabled} className={className}>
+    <StyledForm $enabled={!disabled} className={className}>
       <textarea
-        disabled={!enabled}
+        disabled={disabled}
         onChange={handleChange}
         onKeyDown={handleKeydown}
         ref={promptRef}
@@ -132,7 +134,10 @@ const PromptsInput = ({ enabled, className, loading, onSend, ...rest }) => {
       {loading ? (
         <StyledSpinner />
       ) : (
-        <SendIcon onClick={onSend} style={{ transform: 'scale(1.6)' }} />
+        <SendIcon
+          onClick={e => !disabled && onSend()}
+          style={{ transform: 'scale(1.6)' }}
+        />
       )}
     </StyledForm>
   )

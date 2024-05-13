@@ -29,11 +29,12 @@ class Embedding extends BaseModel {
     return this.query().select('*').from(this.tableName)
   }
 
-  static async indexedSimilaritySearch(
-    queryEmbedding,
+  static async indexedSimilaritySearch({
+    embedding,
     limit = 10,
     metric = 'cosine',
-  ) {
+    threshold = 0.7,
+  }) {
     const operator = callOn(metric, {
       euclidean: () => '<->', // vector_l2_ops
       cosine: () => '<=>', // vector_cosine_ops
@@ -42,14 +43,14 @@ class Embedding extends BaseModel {
     })
 
     // TODO: find a way to avoid this
-    const qEmbedding = JSON.stringify(queryEmbedding)
+    const qEmbedding = JSON.stringify(embedding)
       .replaceAll('{', '[')
       .replaceAll('}', ']')
 
     return this.query()
       .select('*')
       .from(this.tableName)
-      .whereRaw(`embedding ${operator} ? < ?`, [qEmbedding, 0.7])
+      .whereRaw(`embedding ${operator} ? < ?`, [qEmbedding, threshold])
       .orderByRaw(`embedding ${operator} ? ASC`, [qEmbedding])
       .limit(limit)
   }

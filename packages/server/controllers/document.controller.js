@@ -9,6 +9,7 @@ const { Document, Embedding } = require('../models')
 const { splitFileContent } = require('./helpers/fileChunks')
 
 const embeddings = require('./openAiEmbeddings.controller')
+const { safeId } = require('../utilities/utils')
 
 const createDocument = async ({ file }, options = {}) => {
   try {
@@ -20,13 +21,18 @@ const createDocument = async ({ file }, options = {}) => {
 
         try {
           const { filename } = await file
-          const [dirName, extension] = filename.split('.')
+          const [originalDirName, extension] = filename.split('.')
           const allObjects = await list()
-          const allObjectKeys = allObjects.Contents.map(so => so.Key)
 
-          if (allObjectKeys.find(objK => objK.includes(`${dirName}/`))) {
+          const allObjectKeys = allObjects.Contents.map(
+            so => so.Key.split('/')[0],
+          )
+
+          let dirName = originalDirName
+
+          if (allObjectKeys.find(objK => objK.includes(`${dirName}`))) {
             logger.error('Document exists')
-            return null
+            dirName = safeId(dirName, allObjectKeys)
           }
 
           const sections = await splitFileContent(file)

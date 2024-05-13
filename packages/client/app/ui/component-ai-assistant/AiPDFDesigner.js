@@ -576,7 +576,6 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
         <CssAssistantUi>
           <ChatBubble forceHide={showChat} onRight />
           <Assistant
-            enabled
             loading={loading}
             onSend={handleSend}
             placeholder="Type here how your article should look..."

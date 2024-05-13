@@ -5,7 +5,19 @@ type Embedding {
   storedObjectKey: String!
 }
 
+input EmbeddingOptions {
+  limit: Int
+  metric: String
+  threshold: Float
+}
+
 extend type Query {
+  ragSearch(
+    input: String!
+    history: [OpenAiMessage]
+    historyMax: Int!
+    embeddingOptions: EmbeddingOptions
+  ): String!
   getAllEmbeddings: [Embedding]
   searchEmbeddings(queryEmbedding: [Float!]!, limit: Int): [Embedding]
 }

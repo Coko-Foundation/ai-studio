@@ -60,8 +60,19 @@ const safeCall = (cb, fb) =>
 const callOn = (key, options, params = []) =>
   safeCall(options[key], options.default || (() => null))(...params)
 
+const safeId = (prefix, existingIds) => {
+  let proposedId = 1
+
+  while (existingIds.includes(`${prefix}(${proposedId})`)) {
+    proposedId = Number(proposedId + 1)
+  }
+
+  return `${prefix}(${proposedId})`
+}
+
 module.exports = {
   callOn,
   safeCall,
   isFunction,
+  safeId,
 }
