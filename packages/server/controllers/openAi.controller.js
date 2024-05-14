@@ -15,12 +15,12 @@ const openAi = async ({ input, history = [], format = 'json_object' }) => {
     const response = await axios.post(
       CHAT_GPT_URL,
       {
-        model: 'gpt-4-1106-preview',
+        model: 'gpt-4o',
         messages: [
           ...history,
           {
             role: 'user',
-            content: input,
+            content: [{ type: 'text', text: input }],
           },
         ],
         response_format: { type: format },

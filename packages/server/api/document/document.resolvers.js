@@ -37,16 +37,6 @@ const deleteFolderResolver = async (_, { id }, context) => {
   }
 }
 
-const getFileResolver = async (_, { key }, ctx) => {
-  try {
-    const object = await getFileContents(key)
-    return object
-  } catch (error) {
-    logger.error('Error getting file')
-    throw new Error('Failed to get file')
-  }
-}
-
 const getFilesFromDocumentResolver = async (_, { id, start, length }, ctx) => {
   try {
     const slicedStoredObjectKeys = await Document.getSlicedSectionsKeysById(
@@ -71,7 +61,6 @@ const getFilesFromDocumentResolver = async (_, { id, start, length }, ctx) => {
 module.exports = {
   Query: {
     getDocuments: getDocumentsResolver,
-    getFile: getFileResolver,
     getFilesFromDocument: getFilesFromDocumentResolver,
   },
   Mutation: {

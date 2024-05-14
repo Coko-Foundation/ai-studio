@@ -40,7 +40,8 @@ const ragSearch = async (
   )
 
   // TODO: priorize limit over historyrecord if maxtokens exceed
-  const maxTokens = 10000 // gpt-4 standard
+  // eslint-disable-next-line no-unused-vars
+  const maxTokens = 10000 // arbitrary context length (actually is around 125k(to be safe) but takes more time to generate the output)
   const truncatedHistory = takeRight(history, historyMax) || []
 
   const tokens = getTokens({
@@ -68,25 +69,8 @@ const ragSearch = async (
   return queryOpenAi
 }
 
-const searchEmbeddingsResolver = async (_, { queryEmbedding, limit = 10 }) => {
-  return Embedding.indexedSimilaritySearch(queryEmbedding, limit)
-}
-
-const insertEmbeddingResolver = async (_, { embedding }) => {
-  return Embedding.insertNewEmbedding(embedding)
-}
-
-const getAllEmbeddingsResolver = async () => {
-  return Embedding.getAllEmbeddings()
-}
-
 module.exports = {
   Query: {
-    searchEmbeddings: searchEmbeddingsResolver,
-    getAllEmbeddings: getAllEmbeddingsResolver,
     ragSearch,
-  },
-  Mutation: {
-    insertEmbedding: insertEmbeddingResolver,
   },
 }

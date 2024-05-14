@@ -18,10 +18,4 @@ extend type Query {
     historyMax: Int!
     embeddingOptions: EmbeddingOptions
   ): String!
-  getAllEmbeddings: [Embedding]
-  searchEmbeddings(queryEmbedding: [Float!]!, limit: Int): [Embedding]
-}
-
-extend type Mutation {
-  insertEmbedding(file: String!, embedding: [Float!]!): Embedding
 }

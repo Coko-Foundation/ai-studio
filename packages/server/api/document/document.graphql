@@ -8,7 +8,7 @@ type Document {
 extend type Query {
   getDocument(id: ID!): Document
   getDocuments: [Document!]!
-  getFile(key: String!): String
+  # getFile(key: String!): String
   getFilesFromDocument(id: ID!, start: Int, length: Int): [String!]
 }
 

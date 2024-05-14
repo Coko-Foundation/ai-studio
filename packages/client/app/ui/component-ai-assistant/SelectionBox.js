@@ -6,7 +6,7 @@ import styled from 'styled-components'
 import { EditOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons'
 import { capitalize } from 'lodash'
 import { CssAssistantContext } from './hooks/CssAssistantContext'
-import { htmlTagNames, mapEntries, onKeys, toSnake } from './utils'
+import { htmlTagNames } from './utils'
 
 const AbsoluteContainer = styled.span`
   background-color: ${p => p.selectionColor.bg || 'var(--color-blue-alpha-2)'};
@@ -394,7 +394,6 @@ const AddSnippetButton = ({ updatePreview }) => {
                   $marked={isMarked(className)}
                   data-element="element-options"
                   key={`${className}boxmenu`}
-                  // style={isAdded(k) ? {borderLeft: '3px solid #00b0a7', color:'#00666d'} : {borderLeft: '3px solid #fff0'}
                 >
                   <button
                     data-element="element-options"

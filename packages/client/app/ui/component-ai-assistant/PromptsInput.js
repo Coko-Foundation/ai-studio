@@ -1,3 +1,4 @@
+/* eslint-disable import/no-extraneous-dependencies */
 /* eslint-disable react/prop-types */
 import React, { useEffect, useContext } from 'react'
 import styled from 'styled-components'
@@ -144,12 +145,12 @@ const PromptsInput = ({ disabled, className, loading, onSend, ...rest }) => {
 }
 
 PromptsInput.propTypes = {
-  enabled: PropTypes.bool,
+  disabled: PropTypes.bool,
   className: PropTypes.string,
 }
 
 PromptsInput.defaultProps = {
-  enabled: true,
+  disabled: false,
   className: '',
 }
 

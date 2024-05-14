@@ -3,6 +3,7 @@ import React, { useContext, useEffect, useRef } from 'react'
 import styled, { keyframes } from 'styled-components'
 import { fadeIn } from '@coko/client'
 import { debounce } from 'lodash'
+import ReactMarkdown from 'react-markdown'
 import { CssAssistantContext } from './hooks/CssAssistantContext'
 import { htmlTagNames } from './utils'
 import logoSmall from '../../../static/AI Design Studio-Icon.svg'
@@ -67,6 +68,19 @@ const MessageContainer = styled.div`
   margin-bottom: 10px;
   opacity: ${p => (p.forgotten ? 0.5 : 1)};
   padding: 10px;
+
+  * {
+    padding: 0;
+  }
+  code {
+    background: var(--color-blue-alpha-plus);
+    padding: 5px 10px;
+    border-radius: 1rem;
+    margin: 2px;
+  }
+  [class*='language'] {
+    background: var(--color-blue-alpha);
+  }
 `
 
 const MessageHeader = styled.div`
@@ -123,11 +137,11 @@ const MessageContent = styled.div`
     line-height: 1.3;
     display: inline-block;
     margin: 0;
+    padding: 0;
   }
 
   p {
     margin: 0;
-    padding-left: 15px;
   }
 `
 
@@ -217,7 +231,9 @@ const ChatHistory = ({ nomessages, ...props }) => {
                   {forgotten && <small>- forgotten -</small>}
                 </MessageHeader>
 
-                <MessageContent>{content}</MessageContent>
+                <MessageContent>
+                  <ReactMarkdown>{content}</ReactMarkdown>
+                </MessageContent>
               </MessageContainer>
             </span>
           )

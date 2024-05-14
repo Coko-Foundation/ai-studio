@@ -6,12 +6,6 @@ export const CALL_OPEN_AI = gql`
   }
 `
 
-export const CALL_EMBEDDINGS = gql`
-  query Embeddings($input: String!) {
-    embeddings(input: $input)
-  }
-`
-
 export const RAG_SEARCH_QUERY = gql`
   query RagSearch(
     $input: String!
