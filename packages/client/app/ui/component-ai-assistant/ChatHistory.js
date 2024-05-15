@@ -4,6 +4,8 @@ import styled, { keyframes } from 'styled-components'
 import { fadeIn } from '@coko/client'
 import { debounce } from 'lodash'
 import ReactMarkdown from 'react-markdown'
+import Prism from 'prismjs'
+import prismcss from '../../../static/prism.css'
 import { CssAssistantContext } from './hooks/CssAssistantContext'
 import { htmlTagNames } from './utils'
 import logoSmall from '../../../static/AI Design Studio-Icon.svg'
@@ -72,14 +74,48 @@ const MessageContainer = styled.div`
   * {
     padding: 0;
   }
-  code {
-    background: var(--color-blue-alpha-plus);
-    padding: 5px 10px;
-    border-radius: 1rem;
-    margin: 2px;
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    margin: 5px 0;
   }
-  [class*='language'] {
-    background: var(--color-blue-alpha);
+  a {
+    color: var(--color-blue);
+  }
+  ul,
+  ol {
+    font-size: 0;
+    list-style: none;
+    > * {
+      font-size: 14px;
+      padding: 0 0 0 5px;
+    }
+    li {
+      margin: 2px 0;
+    }
+  }
+  pre [class*='language-'] {
+    border-width: 0;
+    box-shadow: none;
+    margin: 5px 0;
+  }
+  [class*='language-'] {
+    border-radius: 0.5rem;
+    background: #222;
+    text-shadow: none;
+
+    span.token {
+      &.operator {
+        background: none;
+      }
+    }
+  }
+  strong {
+    color: var(--color-blue-dark);
   }
 `
 
@@ -124,21 +160,13 @@ const MessageHeader = styled.div`
 `
 
 const MessageContent = styled.div`
-  border-left: 3px solid #0002;
-  /* display: flex;
-  flex-direction: column; */
+  border-left: 1px solid #0002;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   margin: 3px
     calc(var(--message-header-gap) + var(--profile-picture-size) - 2px);
-  padding: var(--message-header-gap);
-  ol {
-    list-style-type: disc;
-  }
-  * {
-    line-height: 1.3;
-    display: inline-block;
-    margin: 0;
-    padding: 0;
-  }
+  padding: var(--message-header-gap) 15px;
 
   p {
     margin: 0;
@@ -153,8 +181,9 @@ const ChatHistory = ({ nomessages, ...props }) => {
   const threadRef = useRef(null)
 
   const debouncedScroll = debounce(() => {
+    Prism.highlightAll()
     threadRef.current.scrollTop = threadRef.current.scrollHeight
-  }, 1000)
+  }, 200)
 
   useEffect(() => {
     const observer = new MutationObserver(mutations => {
@@ -177,6 +206,7 @@ const ChatHistory = ({ nomessages, ...props }) => {
 
   return (
     <ChatHistoryContainer ref={threadRef} {...props}>
+      <link href={prismcss} rel="stylesheet" />
       {selectedCtx?.history?.length > 0 ? (
         selectedCtx.history.map(({ role, content }, i) => {
           const forgotten =

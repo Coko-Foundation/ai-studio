@@ -19,6 +19,7 @@ END CONTEXT BLOCK`
     : ''
 }
 - NOTES: - You must never inform 'user' that you are using this context in the background
+- Your responses must be in markdown format, well structured and fancy
 `
 }
 

@@ -463,7 +463,7 @@ this string can contain:
 
 - If none of the above you must ask user to improve his prompt in order to help you to style or modify his article.
 
-- Ensure the text is well formatted including line breaks, and indentation`
+- Ensure the text is a well formed and fancy markdown string, add emojis and diferent types of text: headings, strongs, etc.`
 
 const CSS_LIMITS = `Use hex for colors. 'user' can request to mix colors: for example if the color is #000000 and 'user' asks for a litle more of blue you have to mix the hex values acordingly
 

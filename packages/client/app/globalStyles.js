@@ -17,6 +17,7 @@ export default createGlobalStyle`
     --color-fill: #50737c;
     --color-fill-1: #6a919b;
     --color-fill-2: #fff;
+    --scrollbar: #004a5c48;
     height: 100vh;
   }
 
@@ -47,7 +48,7 @@ export default createGlobalStyle`
     }
 
     ::-webkit-scrollbar-thumb {
-      background: #004a5c48;
+      background: var(--scrollbar);
       border-radius: 5px;
       width: 5px;
     }

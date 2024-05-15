@@ -1,12 +1,19 @@
 const axios = require('axios')
 
 // const logger = require('@coko/server')
+const messages = {
+  system: msg => ({ role: 'system', content: msg }),
+  user: ({ text, image }) => ({
+    role: 'user',
+    content: { type: 'text', text },
+  }),
+}
 
 const openAi = async ({ input, history = [], format = 'json_object' }) => {
   try {
     const CHAT_GPT_URL = 'https://api.openai.com/v1/chat/completions'
 
-    const OPENAI_API_KEY = process.env.OPENAI_API_KEY || ''
+    const OPENAI_API_KEY = process.env.OPENAI_API_KEY
 
     if (!OPENAI_API_KEY) {
       throw new Error('Missing access key')
