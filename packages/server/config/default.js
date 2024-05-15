@@ -7,14 +7,6 @@ module.exports = {
   authsome: {
     mode: path.join(__dirname, 'authsome.js'),
   },
-  'password-reset': {
-    path: 'password-reset',
-  },
-  mailer: {
-    from: 'info@hhmi.com',
-    path: path.join(__dirname, 'mailer'),
-  },
-  permissions,
   publicKeys: [
     'authsome',
     'pubsweet',
