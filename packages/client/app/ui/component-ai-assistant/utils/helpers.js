@@ -40,6 +40,11 @@ export const srcdoc = (scope, css, template, scrollPos) => /* html */ `
     </html>
 `
 
+export const copyTextContent = async element => {
+  if (!element) return
+  await navigator.clipboard.writeText(element.textContent)
+}
+
 export function parseContent(htmlString, cb) {
   const parser = new DOMParser()
   const doc = parser.parseFromString(htmlString, 'text/html')

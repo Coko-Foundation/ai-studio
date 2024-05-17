@@ -1,13 +1,14 @@
 /* stylelint-disable no-descending-specificity */
-import React, { useContext, useEffect, useRef } from 'react'
+import React, { useContext, useEffect, useRef, useState } from 'react'
 import styled, { keyframes } from 'styled-components'
 import { fadeIn } from '@coko/client'
+import { CopyOutlined, DeleteOutlined } from '@ant-design/icons'
 import { debounce } from 'lodash'
 import ReactMarkdown from 'react-markdown'
 import Prism from 'prismjs'
 import prismcss from '../../../static/prism.css'
 import { CssAssistantContext } from './hooks/CssAssistantContext'
-import { htmlTagNames } from './utils'
+import { copyTextContent, htmlTagNames } from './utils'
 import logoSmall from '../../../static/AI Design Studio-Icon.svg'
 import userSmall from '../../../static/user-icon.svg'
 
@@ -178,11 +179,21 @@ const ChatHistory = ({ nomessages, ...props }) => {
   const { selectedCtx, htmlSrc, feedback, deleteLastMessage, settings } =
     useContext(CssAssistantContext)
 
+  const [clipboardText, setClipboardText] = useState('')
+
+  const getClipboardText = async () => {
+    const cbTxt = await navigator.clipboard.readText()
+    return cbTxt
+  }
+
   const threadRef = useRef(null)
 
   const debouncedScroll = debounce(() => {
     Prism.highlightAll()
-    threadRef.current.scrollTop = threadRef.current.scrollHeight
+    threadRef.current.scrollTop =
+      threadRef.current.scrollHeight -
+      [...threadRef.current.children].pop().getBoundingClientRect().height -
+      50
   }, 200)
 
   useEffect(() => {
@@ -212,14 +223,20 @@ const ChatHistory = ({ nomessages, ...props }) => {
           const forgotten =
             i < selectedCtx.history.length - settings.chat.historyMax - 1
 
+          const messageid = `${role}-${i}`
+
+          const copyText = async () => {
+            if (!document?.getElementById(messageid)) return
+            copyTextContent(document?.getElementById(messageid))
+            const newCbTxt = await getClipboardText()
+            setClipboardText(newCbTxt)
+          }
+
           return (
             // eslint-disable-next-line react/no-array-index-key
             <span key={role + content + i}>
               <MessageContainer
                 forgotten={forgotten}
-                onLoad={e =>
-                  e.target.scrollIntoView({ behavior: 'smooth', block: 'end' })
-                }
                 style={
                   i !== 0
                     ? { borderTop: '1px solid #0002', paddingTop: '18px' }
@@ -246,22 +263,28 @@ const ChatHistory = ({ nomessages, ...props }) => {
                       <strong>AI Design Studio</strong>
                     </span>
                   )}
-                  {i === selectedCtx.history.length - 1 && (
-                    <settings.Icons.DeleteIcon
-                      onClick={deleteLastMessage}
-                      svgProps={{
-                        style: {
-                          width: '20px',
-                          height: '20px',
-                        },
+                  <span style={{ gap: 0, color: '#888' }}>
+                    <span
+                      style={{
+                        width: 'fit-content',
+                        justifyContent: 'flex-end',
                       }}
-                      title="Remove from history (not undoable)"
-                    />
-                  )}
+                    >
+                      {document.getElementById(messageid)?.textContent ===
+                        clipboardText && <small>copied!!</small>}
+                      <CopyOutlined onClick={copyText} title="Copy message" />
+                    </span>
+                    {i === selectedCtx.history.length - 1 && (
+                      <DeleteOutlined
+                        onClick={deleteLastMessage}
+                        title="Remove from history (not undoable)"
+                      />
+                    )}
+                  </span>
                   {forgotten && <small>- forgotten -</small>}
                 </MessageHeader>
 
-                <MessageContent>
+                <MessageContent id={messageid}>
                   <ReactMarkdown>{content}</ReactMarkdown>
                 </MessageContent>
               </MessageContainer>
