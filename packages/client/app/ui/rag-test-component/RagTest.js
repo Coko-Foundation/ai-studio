@@ -5,7 +5,8 @@ import PromptsInput from '../component-ai-assistant/PromptsInput'
 import { RAG_SEARCH_QUERY } from '../component-ai-assistant/queries/openAI'
 import ChatHistory from '../component-ai-assistant/ChatHistory'
 import { CssAssistantContext } from '../component-ai-assistant/hooks/CssAssistantContext'
-import ChatBubble from '../component-ai-assistant/ChatBubble'
+import logoSmall from '../../../static/AI Design Studio-Icon.svg'
+
 import {
   CREATE_DOCUMENT,
   DELETE_DOCUMENT,
@@ -30,27 +31,37 @@ const Container = styled.div`
 `
 
 const Header = styled.div`
-  background-color: #f5f5f5;
+  background-color: #f7f7f7;
   align-items: center;
-  box-shadow: 0 1px 20px 22px #f5f5f5;
+  box-shadow: #0001 0px 0px 10px 0px;
   justify-content: center;
   display: flex;
   padding: 20px 10px;
   gap: 10px;
   width: 100%;
   z-index: 9;
+
+  > :first-child {
+    width: 28px;
+    /* left: 24px; */
+    margin-top: -7px;
+    margin-right: 10px;
+    /* position: absolute; */
+    filter: drop-shadow(0 0 1px #0005);
+  }
 `
 
 const Chat = styled(ChatHistory)`
   width: 100%;
   height: fit-content;
   padding-inline: 10%;
+  --scrollbar: #0002;
 `
 
 const StyledPrompInput = styled(PromptsInput)`
   border-radius: 1.5rem;
   border-color: #8b8b8b44;
-  box-shadow: 0 0 8px -2px #8b8b8b55;
+  box-shadow: 0 0 4px #0001;
 `
 
 const RagTest = () => {
@@ -59,6 +70,7 @@ const RagTest = () => {
     setUserPrompt,
     setFeedback,
     selectedCtx,
+    userImages,
     setSelectedCtx,
     settings,
   } = useContext(CssAssistantContext)
@@ -77,7 +89,7 @@ const RagTest = () => {
 
   const [getDocuments, { data: documents }] = useLazyQuery(GET_DOCUMENTS)
 
-  const [createDocument, { loading: inserting }] = useMutation(
+  const [createDocument, { loading: creatingDocument }] = useMutation(
     CREATE_DOCUMENT,
     {
       refetchQueries: [GET_DOCUMENTS],
@@ -96,11 +108,15 @@ const RagTest = () => {
   // #region Handlers ---------------------------------------------------------------
 
   const handleOpenAiQuery = async () => {
+    if (userPrompt.length < 2) return
     selectedCtx.history.push({ role: 'user', content: userPrompt })
 
     await ragSearchQuery({
       variables: {
-        input: userPrompt,
+        input: {
+          ...(userPrompt ? { text: [userPrompt] } : {}),
+          ...(userImages ? { image_url: [userImages] } : {}),
+        },
         history: selectedCtx.history,
         historyMax: settings.chat.historyMax,
         embeddingOptions: { threshold: 0.9, limit: 20 },
@@ -112,15 +128,19 @@ const RagTest = () => {
   useEffect(() => {
     setSelectedCtx({ history: [] })
     getDocuments()
+
+    return () => {
+      setSelectedCtx(null)
+    }
   }, [])
 
   return (
     <Root>
       <Container>
-        <Header>
-          <ChatBubble />
+        <Header $disabled={creatingDocument}>
+          <img alt="AiDesignStudioLogo" src={logoSmall} />
           <StyledPrompInput
-            disabled={inserting}
+            disabled={creatingDocument}
             loading={loading}
             onSend={handleOpenAiQuery}
           />

@@ -1,5 +1,4 @@
-const embeddings = require('../../controllers/openAiEmbeddings.controller')
-const openAi = require('../../controllers/openAi.controller')
+const { openAi, embeddings } = require('../../controllers/openAi.controller')
 
 const openAiResolver = async (_, { input, history, format }) => {
   return openAi({ input, history, format })

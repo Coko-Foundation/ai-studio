@@ -175,6 +175,7 @@ const MessageContent = styled.div`
 `
 
 // TODO: pass currentUser as prop
+// eslint-disable-next-line react/prop-types
 const ChatHistory = ({ nomessages, ...props }) => {
   const { selectedCtx, htmlSrc, feedback, deleteLastMessage, settings } =
     useContext(CssAssistantContext)
@@ -263,7 +264,7 @@ const ChatHistory = ({ nomessages, ...props }) => {
                       <strong>AI Design Studio</strong>
                     </span>
                   )}
-                  <span style={{ gap: 0, color: '#888' }}>
+                  <span style={{ gap: 0, color: '#888', alignItems: 'center' }}>
                     <span
                       style={{
                         width: 'fit-content',
@@ -280,8 +281,8 @@ const ChatHistory = ({ nomessages, ...props }) => {
                         title="Remove from history (not undoable)"
                       />
                     )}
+                    {forgotten && <small>- forgotten -</small>}
                   </span>
-                  {forgotten && <small>- forgotten -</small>}
                 </MessageHeader>
 
                 <MessageContent id={messageid}>

@@ -467,7 +467,11 @@ const SnippetsList = ({
               />
             )}
             <DeleteOutlined
-              onClick={() => removeSnip(snippetName)}
+              onClick={e => {
+                e.preventDefault()
+                e.stopPropagation()
+                removeSnip(snippetName)
+              }}
               style={{ marginRight: '8px' }}
               title="Remove snippet(from document)"
             />

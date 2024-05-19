@@ -3,12 +3,12 @@
 import React, { useEffect, useState } from 'react'
 import styled from 'styled-components'
 import {
-  PlusCircleFilled,
   ArrowLeftOutlined,
   ArrowRightOutlined,
   DeleteOutlined,
   EyeOutlined,
   LeftCircleFilled,
+  FileAddOutlined,
 } from '@ant-design/icons'
 import { truncate } from 'lodash'
 import mdIcon from '../../../static/md.svg'
@@ -26,8 +26,8 @@ const fileIcons = {
 const Root = styled.div`
   --header-height: 35px;
   z-index: 15;
-  border-left: 1px solid var(--color-blue-alpha);
-  background: #f1f5f5;
+  border-left: 1px solid #0001;
+  background: #eee;
   flex-direction: column;
   height: 100%;
   align-items: center;
@@ -71,14 +71,15 @@ const ChunkMapRoot = styled.div`
 
 const FileMapRoot = styled.div`
   align-items: center;
-  background-color: #fff;
+  background-color: #ffffff3b;
+  cursor: pointer;
   display: flex;
   flex-direction: column;
   flex-wrap: wrap;
   gap: 0;
   height: fit-content;
   border-radius: 10px;
-  border: 1px solid var(--color-blue-alpha);
+  border: 1px solid #0002;
   box-shadow: 0 0 5px #0002;
   padding: 0 0 10px;
   margin: 5px;
@@ -86,8 +87,9 @@ const FileMapRoot = styled.div`
   overflow: hidden;
   word-break: break-all;
   transition: transform 0.3s;
+  user-select: none;
   > :first-child {
-    background-color: #0001;
+    background-color: #f8f8f8;
     border-bottom: 1px solid #0001;
     display: flex;
     justify-content: flex-end;
@@ -95,7 +97,7 @@ const FileMapRoot = styled.div`
     gap: 3px;
     padding: 3px 5px;
     margin-bottom: 10px;
-    color: var(--color-blue);
+    color: #2d5465;
     svg {
       height: 12px;
     }
@@ -103,6 +105,8 @@ const FileMapRoot = styled.div`
   > img {
     width: 50px;
     margin-bottom: 10px;
+    filter: grayscale(20%);
+    opacity: 0.85;
   }
   > span {
     display: flex;
@@ -144,8 +148,8 @@ const Header = styled.div`
   align-items: center;
   justify-content: space-between;
   margin: 0 auto;
-  border-bottom: 1px solid var(--color-blue-alpha);
-  background-color: var(--color-blue-dark);
+  box-shadow: inset 0 0 6px #fff5;
+  background-color: #001a339c;
   padding: 3px 10px 5px;
   width: 100%;
   height: var(--header-height);
@@ -191,18 +195,18 @@ const Spinner = styled(StyledSpinner)`
   }
 `
 
-export const FilePicker = ({ customLabel, ...rest }) => (
+export const FilePicker = ({ customLabel, id = 'add-file-to-kb', ...rest }) => (
   <>
     <input
       accept=".md,.pdf,.docx,.html"
-      id="add-file-to-kb"
+      id={id}
       style={{ display: 'none' }}
       type="file"
       {...rest}
     />
     {customLabel ?? (
-      <FilePickerLabel htmlFor="add-file-to-kb">
-        <PlusCircleFilled />
+      <FilePickerLabel htmlFor={id}>
+        <FileAddOutlined />
       </FilePickerLabel>
     )}
   </>
@@ -218,17 +222,20 @@ const FilesMap = ({ documents, remove, select }) => {
         </p>
       }
       of={documents || []}
-      render={({ id, extension, name, sectionsKeys, extOnly }) =>
-        !extOnly ? (
-          <FileMapRoot title={name}>
+      render={({ id, extension, name, sectionsKeys, pendingFileExtension }) =>
+        !pendingFileExtension ? (
+          <FileMapRoot
+            onClick={_e => select(id, sectionsKeys?.length, 0, name)}
+            title={name}
+          >
             <div>
               <DeleteOutlined
-                onClick={() => remove({ variables: { id } })}
+                onClick={e => {
+                  e.stopPropagation()
+                  e.preventDefault()
+                  remove({ variables: { id } })
+                }}
                 title="Delete file"
-              />
-              <EyeOutlined
-                onClick={e => select(id, sectionsKeys?.length, 0, name)}
-                title="Show sections"
               />
             </div>
             <img alt={name} src={fileIcons[extension]} />
@@ -245,7 +252,10 @@ const FilesMap = ({ documents, remove, select }) => {
               <EyeOutlined style={{ opacity: 0 }} />
               <Spinner />
             </div>
-            <img alt={extOnly} src={fileIcons[extOnly]} />
+            <img
+              alt={pendingFileExtension}
+              src={fileIcons[pendingFileExtension]}
+            />
             <span>
               <p>uploading...</p>
               <span>
@@ -287,52 +297,53 @@ export const Files = ({
   deleteDocument,
   chunksLoading,
 }) => {
-  const [selectedDocument, setSelectedDocument] = useState(null)
+  const [chunks, setChunks] = useState(null)
   const [docs, setDocs] = useState(false)
 
-  const selectDocument = async (id, keysLng, sectionsPage, name) => {
+  const getChunksData = async (id, keysLng, sectionsPageCurrent, name) => {
     getChunks({
       variables: {
         id,
-        start: sectionsPage || 0,
+        start: sectionsPageCurrent || 0,
         length: 10,
       },
     }).then(({ data }) => {
-      const chunks = data.getFilesFromDocument
-      setSelectedDocument({
+      const chunksData = data.getFilesFromDocument
+      setChunks({
         id,
-        sectionsPage,
+        sectionsPageCurrent,
         keysLng,
-        chunks,
+        chunks: chunksData,
         name,
       })
     })
   }
 
-  const goToPrevPage = e => {
-    const { sectionsPage, keysLng, id, name } = selectedDocument
-    const prev = Math.floor(sectionsPage - 10)
+  const goToPrevPage = _e => {
+    const { sectionsPageCurrent, keysLng, id, name } = chunks
+    const prev = Math.floor(sectionsPageCurrent - 10)
     const last = Math.floor(keysLng / 10) * 10
     const prevPage = prev < 0 ? last : prev
-    selectDocument(id, keysLng, prevPage, name)
+    getChunksData(id, keysLng, prevPage, name)
   }
 
-  const goToNextPage = e => {
-    const { sectionsPage, keysLng, id, name } = selectedDocument
+  const goToNextPage = _e => {
+    const { sectionsPageCurrent, keysLng, id, name } = chunks
 
-    const next = sectionsPage + 10
-    const currentPage = (sectionsPage / 10) * 1
+    const next = sectionsPageCurrent + 10
+    const currentPage = (sectionsPageCurrent / 10) * 1
 
     const nextPage = currentPage > Math.floor(keysLng / 10) - 1 ? 0 : next
 
-    selectDocument(id, keysLng, nextPage, name)
+    getChunksData(id, keysLng, nextPage, name)
   }
 
   const handleFileChange = async e => {
     const file = e.target.files[0]
 
     if (file) {
-      setDocs([...documents, { extOnly: file.name.split('.').pop() }].reverse())
+      const pendingFileExtension = file.name.split('.').pop()
+      setDocs([...documents, { pendingFileExtension }].reverse())
       await createDocument({
         variables: {
           file,
@@ -349,26 +360,26 @@ export const Files = ({
   return (
     <Root>
       <Header>
-        {selectedDocument ? (
+        {chunks ? (
           <span style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
             <LeftCircleFilled
-              onClick={() => setSelectedDocument(null)}
+              onClick={() => setChunks(null)}
               title="Back to files"
             />
             <p>
-              File: {truncate(selectedDocument.name, { length: 30 })}{' '}
-              <small>({selectedDocument.keysLng} sections)</small>
+              File: {truncate(chunks.name, { length: 30 })}{' '}
+              <small>({chunks.keysLng} sections)</small>
             </p>
           </span>
         ) : (
           <strong>UPLOADED FILES</strong>
         )}
-        {selectedDocument ? (
-          selectedDocument.keysLng > 10 ? (
+        {chunks ? (
+          chunks.keysLng > 10 ? (
             <ChunksPagesContainer>
               <ArrowLeftOutlined onClick={goToPrevPage} />
-              Page: {(selectedDocument.sectionsPage / 10) * 1 + 1} of{' '}
-              {Math.ceil(selectedDocument.keysLng / 10)}
+              Page: {(chunks.sectionsPageCurrent / 10) * 1 + 1} of{' '}
+              {Math.ceil(chunks.keysLng / 10)}
               <ArrowRightOutlined onClick={goToNextPage} />
             </ChunksPagesContainer>
           ) : (
@@ -379,17 +390,15 @@ export const Files = ({
         )}
       </Header>
       <FilesAndChunksScrollWrapper
-        $flexXaxis={selectedDocument ? 'center' : 'flex-start'}
+        $flexXaxis={chunks ? 'center' : 'flex-start'}
       >
-        {selectedDocument?.chunks?.length > 0 ? (
-          <ChunksMap data={selectedDocument?.chunks} loading={chunksLoading} />
+        {chunks?.chunks?.length > 0 ? (
+          <ChunksMap data={chunks?.chunks} loading={chunksLoading} />
         ) : (
           <FilesMap
             documents={docs}
             remove={deleteDocument}
-            select={selectDocument}
-            selectedDocument={selectedDocument}
-            setSelectedDocument={setSelectedDocument}
+            select={getChunksData}
           />
         )}
       </FilesAndChunksScrollWrapper>

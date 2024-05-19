@@ -112,6 +112,7 @@ export const CssAssistantProvider = ({ children }) => {
   const [settings, setSettings] = useState(defaultSettings)
 
   const promptRef = useRef(null)
+  const [userImages, setUserImages] = useState('')
   const [userPrompt, setUserPrompt] = useState('')
   // #endregion HOOKS ----------------------------------------------------------------
 
@@ -314,16 +315,19 @@ export const CssAssistantProvider = ({ children }) => {
   const removeSnippet = (snippetName, node) => {
     if (!node) {
       const updatedSnippets = settings.snippetsManager.snippets
-      typeof snippetName === 'string'
-        ? delete updatedSnippets[
-            updatedSnippets.indexOf(s => s.className === snippetName)
-          ]
-        : snippetName.forEach(
-            sn =>
-              delete updatedSnippets[
-                updatedSnippets.indexOf(s => s.className === sn)
-              ],
-          )
+
+      const removeSnip = name => {
+        const index = updatedSnippets.findIndex(s => s.className === name)
+
+        updatedSnippets.splice(index, 1)
+      }
+
+      if (typeof snippetName === 'string') {
+        removeSnip(snippetName)
+      } else if (Array.isArray(snippetName)) {
+        snippetName.forEach(name => removeSnip(name))
+      }
+
       setSettings(prev => {
         return merge(
           {},
@@ -358,15 +362,23 @@ export const CssAssistantProvider = ({ children }) => {
 
   const updateSnippetName = (snippetName, name) => {
     const { snippets } = settings.snippetsManager
-    const foundSnippet = snippets[snippets.findIndex(s => s.className === snippetName)]
+
+    const foundSnippet =
+      snippets[snippets.findIndex(s => s.className === snippetName)]
+
     snippets[snippets.findIndex(s => s.className === snippetName)].className =
       name
     setSettings(prev => {
       return merge({}, { ...prev }, { snippetsManager: { snippets } })
     })
-    document.querySelectorAll(`.aid-snip-${foundSnippet.className}`).forEach(el => {
-      el.classList.replace(`aid-snip-${foundSnippet.className}`, `aid-snip-${name}`)
-    })
+    document
+      .querySelectorAll(`.aid-snip-${foundSnippet.className}`)
+      .forEach(el => {
+        el.classList.replace(
+          `aid-snip-${foundSnippet.className}`,
+          `aid-snip-${name}`,
+        )
+      })
   }
 
   // #endregion SNIPPETS -------------------------------------------------------------------
@@ -396,12 +408,14 @@ export const CssAssistantProvider = ({ children }) => {
       htmlSrc,
       feedback,
       userPrompt,
+      userImages,
       setCss,
       setHtmlSrc,
       setFeedback,
+      setUserImages,
       setUserPrompt,
     }
-  }, [css, htmlSrc, feedback, userPrompt])
+  }, [css, htmlSrc, feedback, userPrompt, userImages])
 
   return (
     <CssAssistantContext.Provider

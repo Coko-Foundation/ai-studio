@@ -26,9 +26,8 @@ const getBuffer = async file => {
   })
 }
 
-const splitFileContent = async file => {
+const splitFileContent = async (file, extension) => {
   const { filename } = await file
-  const extension = filename.split('.')[1]
   const maxSectionLength = 2000
   const buffer = await getBuffer(file)
   logger.info(`Processing file: ${filename}`)

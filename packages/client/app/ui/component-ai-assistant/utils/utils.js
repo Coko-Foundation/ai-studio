@@ -4,9 +4,9 @@ export const autoResize = element => {
   if (element) {
     const node = element
     node.style.height = 'auto'
-    node.value.length < 45
-      ? (node.style.height = `24px`)
-      : (node.style.height = `${node.scrollHeight}px`)
+    node.style.marginTop = node.value.length < 45 ? '4px' : '0'
+    node.style.height =
+      node.value.length < 45 ? `24px` : `${node.scrollHeight}px`
   }
 }
 

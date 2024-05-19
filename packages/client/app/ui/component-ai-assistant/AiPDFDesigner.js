@@ -321,6 +321,7 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
     setSettings,
     markedSnippet,
     saveSession,
+    userImages,
   } = useContext(CssAssistantContext)
 
   const previewScrollTopRef = useRef(0)
@@ -432,14 +433,6 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
   }, [passedSettings])
 
   useEffect(() => {
-    const { Icons, ...restSettings } = settings
-
-    settings &&
-      updateSettings({
-        variables: {
-          settings: { ...restSettings },
-        },
-      }).then(() => getSettings())
     showPreview && livePreview && updatePreview()
   }, [htmlSrc, css, passedContent])
 
@@ -461,6 +454,16 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
   useEffect(() => {
     error && setFeedback(error.message)
   }, [error])
+  useEffect(() => {
+    const { Icons, ...restSettings } = settings
+
+    settings &&
+      updateSettings({
+        variables: {
+          settings: { ...restSettings },
+        },
+      }).then(() => getSettings())
+  }, [])
   // #endregion EFFECTS -----------------------------------------------------------------------
 
   // #region HANDLERS & HELPERS ----------------------------------------------------------------
@@ -510,12 +513,18 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
     userPrompt
       ? callOpenAi({
           variables: {
-            input: `${userPrompt}.\nNOTE: Remember to always return the expected valid JSON, have a second thought on this before responding`,
+            input: {
+              text: [userPrompt],
+              ...(userImages ? { image_url: [userImages] } : {}),
+            },
             history: [
               {
                 role: 'system',
                 content: systemGuidelinesV2({
-                  ctx: selectedCtx || getCtxBy('node', htmlSrc),
+                  ctx:
+                    selectedCtx?.node !== undefined
+                      ? selectedCtx
+                      : getCtxBy('node', htmlSrc),
                   sheet: styleSheetRef?.current?.textContent,
                   selectors: [...htmlSrc.querySelectorAll('*')]?.map(
                     el => el.localName,
@@ -567,7 +576,7 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
 
   return (
     <Root>
-      {settings.snippetsManager.snippets && (
+      {settings?.snippetsManager?.snippets && (
         <style id="aid-snippets">
           {snippetsToCssText(settings.snippetsManager.snippets)}
         </style>

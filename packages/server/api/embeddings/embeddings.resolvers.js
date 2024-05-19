@@ -1,8 +1,7 @@
 const { takeRight } = require('lodash')
 const { logger } = require('@coko/server')
 const { getFileContents } = require('../../controllers/document.controller')
-const openAi = require('../../controllers/openAi.controller')
-const embeddings = require('../../controllers/openAiEmbeddings.controller')
+const { openAi, embeddings } = require('../../controllers/openAi.controller')
 const { Embedding } = require('../../models')
 const { getTokens } = require('../helpers/tokenizer')
 
@@ -27,7 +26,7 @@ const ragSearch = async (
   _,
   { input, history, historyMax, embeddingOptions = {} },
 ) => {
-  const resultedEmbeddingData = await embeddings(input)
+  const resultedEmbeddingData = await embeddings(input.text.join('\n'))
   const { data } = JSON.parse(resultedEmbeddingData)
   const { embedding } = data[0]
 
@@ -47,7 +46,7 @@ const ragSearch = async (
 
   const tokens = getTokens({
     input: [
-      input,
+      input.text.join('\n'),
       ...truncatedHistory.map(rec => rec.content),
       systemMessageRAG(embeddingsContent),
     ],

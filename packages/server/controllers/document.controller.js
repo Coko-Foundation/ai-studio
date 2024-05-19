@@ -8,7 +8,7 @@ const { list } = require('@coko/server/src/services/fileStorage')
 const { Document, Embedding } = require('../models')
 const { splitFileContent } = require('./helpers/fileChunks')
 
-const embeddings = require('./openAiEmbeddings.controller')
+const { embeddings } = require('./openAi.controller')
 const { safeId } = require('../utilities/utils')
 
 const createDocument = async ({ file }, options = {}) => {
@@ -17,25 +17,25 @@ const createDocument = async ({ file }, options = {}) => {
 
     return useTransaction(
       async tr => {
-        logger.info(`creating document ${JSON.stringify(file)}`)
+        logger.info(`Uploading file ${JSON.stringify(file)}`)
 
         try {
           const { filename } = await file
-          const [originalDirName, extension] = filename.split('.')
+          const extension = filename.split('.').pop()
+          const originalDirName = filename.replace(`.${extension}`, '')
+          logger.info(`EXTENSION: ${JSON.stringify(extension)}`)
           const allObjects = await list()
 
-          const allObjectKeys = allObjects.Contents.map(
-            so => so.Key.split('/')[0],
-          )
-
           let dirName = originalDirName
+          const dirnameExists = allObjects.Contents.map(
+            so => so.Key.split('/')[0],
+          ).find(objK => objK.includes(`${dirName}`))
 
-          if (allObjectKeys.find(objK => objK.includes(`${dirName}`))) {
-            logger.error('Document exists')
-            dirName = safeId(dirName, allObjectKeys)
+          if (dirnameExists) {
+            dirName = safeId(dirName, dirnameExists)
           }
 
-          const sections = await splitFileContent(file)
+          const sections = await splitFileContent(file, extension)
 
           const uploadedChunks = await Promise.all(
             sections.map(section => {

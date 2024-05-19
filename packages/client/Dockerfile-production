@@ -18,6 +18,7 @@ ARG server_url
 ENV NODE_ENV='production'
 ENV SERVER_URL=$server_url
 ENV CLIENT_FAVICON_PATH='../static/favicon.png'
+ENV CLIENT_PAGE_TITLE='AI Design Studio'
 
 RUN yarn coko-client-build
 

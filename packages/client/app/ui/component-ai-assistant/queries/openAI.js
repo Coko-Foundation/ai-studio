@@ -1,14 +1,18 @@
 import { gql } from '@apollo/client'
 
 export const CALL_OPEN_AI = gql`
-  query OpenAi($input: String!, $history: [OpenAiMessage!], $format: String) {
+  query OpenAi(
+    $input: UserMessage!
+    $history: [OpenAiMessage!]
+    $format: String
+  ) {
     openAi(input: $input, history: $history, format: $format)
   }
 `
 
 export const RAG_SEARCH_QUERY = gql`
   query RagSearch(
-    $input: String!
+    $input: UserMessage!
     $history: [OpenAiMessage]
     $historyMax: Int!
     $embeddingOptions: EmbeddingOptions

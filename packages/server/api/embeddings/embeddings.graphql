@@ -13,7 +13,7 @@ input EmbeddingOptions {
 
 extend type Query {
   ragSearch(
-    input: String!
+    input: UserMessage!
     history: [OpenAiMessage]
     historyMax: Int!
     embeddingOptions: EmbeddingOptions

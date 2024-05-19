@@ -3,11 +3,20 @@ input OpenAiMessage {
   content: String!
 }
 
+input UserMessage {
+  text: [String]
+  image_url: [String]
+}
+
 type EmbeddingResponse {
   embedding: [Float!]!
 }
 
 extend type Query {
-  openAi(input: String!, history: [OpenAiMessage!], format: String): String!
+  openAi(
+    input: UserMessage!
+    history: [OpenAiMessage!]
+    format: String
+  ): String!
   embeddings(input: String!): String!
 }
