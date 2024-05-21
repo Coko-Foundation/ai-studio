@@ -133,7 +133,8 @@ export const setImagesDefaultStyles = node => {
 }
 
 // #region SNIPPETS
-
+export const getNodes = (src, selector, prop) =>
+  [...src.querySelectorAll(selector)]?.map(el => el[prop] ?? el)
 export const snippetsToCssText = (
   snippets,
   prefix = 'div#assistant-ctx .aid-snip-',

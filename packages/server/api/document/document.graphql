@@ -8,11 +8,10 @@ type Document {
 extend type Query {
   getDocument(id: ID!): Document
   getDocuments: [Document!]!
-  # getFile(key: String!): String
   getFilesFromDocument(id: ID!, start: Int, length: Int): [String!]
 }
 
 extend type Mutation {
-  createDocument(file: Upload!): Document
+  createDocument(file: Upload!, maxLng: Int): Document
   deleteFolder(id: ID!): Boolean
 }

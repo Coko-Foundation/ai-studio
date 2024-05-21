@@ -41,7 +41,9 @@ const StyledForm = styled.form`
     flex-direction: column;
   }
   img {
+    border-radius: 0.5rem;
     height: 50px;
+    width: 70px;
     object-fit: contain;
   }
   textarea {
@@ -173,16 +175,17 @@ const PromptsInput = ({ disabled, className, loading, onSend, ...rest }) => {
           {...rest}
         />
         {userImages && (
-          <span>
+          <span style={{ gap: '3px' }}>
             <span
               style={{
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 width: '100%',
+                marginTop: '-2px',
               }}
             >
-              <small>Images:</small>
+              <small style={{ color: 'var(--color-blue)' }}>Images:</small>
               <CloseOutlined
                 onClick={() => {
                   setUserImages('')

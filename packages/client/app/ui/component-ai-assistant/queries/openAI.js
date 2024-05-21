@@ -3,10 +3,11 @@ import { gql } from '@apollo/client'
 export const CALL_OPEN_AI = gql`
   query OpenAi(
     $input: UserMessage!
-    $history: [OpenAiMessage!]
+    $history: [OpenAiMessage]
+    $system: String
     $format: String
   ) {
-    openAi(input: $input, history: $history, format: $format)
+    openAi(input: $input, history: $history, format: $format, system: $system)
   }
 `
 
@@ -14,13 +15,11 @@ export const RAG_SEARCH_QUERY = gql`
   query RagSearch(
     $input: UserMessage!
     $history: [OpenAiMessage]
-    $historyMax: Int!
     $embeddingOptions: EmbeddingOptions
   ) {
     ragSearch(
       input: $input
       history: $history
-      historyMax: $historyMax
       embeddingOptions: $embeddingOptions
     )
   }

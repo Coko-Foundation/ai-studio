@@ -22,6 +22,7 @@ import {
   snippetsToCssText,
   callOn,
   SnippetIcon,
+  getNodes,
 } from './utils'
 import SelectionBox from './SelectionBox'
 import { CssAssistantContext } from './hooks/CssAssistantContext'
@@ -507,40 +508,29 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
   }
 
   const handleSend = async e => {
-    if (loading) return
+    if (loading || userPrompt?.length < 2 || !selectedCtx?.node) return
     e?.preventDefault()
-    userPrompt && setFeedback('Just give me a few seconds')
-    userPrompt
-      ? callOpenAi({
-          variables: {
-            input: {
-              text: [userPrompt],
-              ...(userImages ? { image_url: [userImages] } : {}),
-            },
-            history: [
-              {
-                role: 'system',
-                content: systemGuidelinesV2({
-                  ctx:
-                    selectedCtx?.node !== undefined
-                      ? selectedCtx
-                      : getCtxBy('node', htmlSrc),
-                  sheet: styleSheetRef?.current?.textContent,
-                  selectors: [...htmlSrc.querySelectorAll('*')]?.map(
-                    el => el.localName,
-                  ),
-                  providedText:
-                    selectedNode !== htmlSrc && selectedCtx.node.innerHTML,
-                  markedSnippet,
-                  snippets: settings.snippetsManager.snippets,
-                }),
-              },
-              ...(takeRight(selectedCtx.history, settings.chat.historyMax) ||
-                []),
-            ],
-          },
-        })
-      : setFeedback('Please, tell me what you want to do')
+
+    const systemPayload = {
+      ctx: selectedCtx ?? getCtxBy('node', htmlSrc),
+      sheet: styleSheetRef?.current?.textContent,
+      selectors: getNodes(htmlSrc, '*', 'localName'),
+      providedText: selectedNode !== htmlSrc && selectedCtx.node.innerHTML,
+      markedSnippet,
+      snippets: settings.snippetsManager.snippets,
+    }
+
+    setFeedback('Just give me a few seconds')
+    callOpenAi({
+      variables: {
+        input: {
+          text: [userPrompt],
+          ...(userImages ? { image_url: [userImages] } : {}),
+        },
+        system: systemGuidelinesV2(systemPayload),
+        history: takeRight(selectedCtx.history, settings.chat.historyMax) || [],
+      },
+    })
     selectedCtx.history.push({ role: 'user', content: userPrompt })
   }
 

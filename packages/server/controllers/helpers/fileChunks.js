@@ -4,6 +4,7 @@ const fs = require('fs')
 const path = require('path')
 const pdf2html = require('pdf2html')
 const cheerio = require('cheerio')
+// const { getTokens } = require('../../api/helpers')
 
 const getBuffer = async file => {
   const { createReadStream } = await file
@@ -26,9 +27,8 @@ const getBuffer = async file => {
   })
 }
 
-const splitFileContent = async (file, extension) => {
+const splitFileContent = async (file, extension, maxLng = 10000) => {
   const { filename } = await file
-  const maxSectionLength = 2000
   const buffer = await getBuffer(file)
   logger.info(`Processing file: ${filename}`)
 
@@ -36,34 +36,20 @@ const splitFileContent = async (file, extension) => {
     md: async () => {
       const content = buffer.toString('utf8')
       const headingPattern = /(?=^#{1,6}\s)/gm
-      return generateChunksFromText(
-        content,
-        headingPattern,
-        maxSectionLength,
-        filename,
-      )
+      return generateChunksFromText(content, headingPattern, maxLng, filename)
     },
     docx: async () => {
-      const arrayBuffer = buffer.buffer.slice(
-        buffer.byteOffset,
-        buffer.byteOffset + buffer.byteLength,
-      )
-
       const result = await mammoth
-        .convertToHtml(
-          {
-            buffer,
-            arrayBuffer,
-          },
-          { file },
-        )
+        .convertToHtml({
+          buffer,
+        })
         .catch(err => {
           logger.error(err)
         })
 
       const html = result.value
 
-      const blocks = generateChunksFromHtml(html, maxSectionLength, filename)
+      const blocks = generateChunksFromHtml(html, maxLng, filename)
 
       return blocks
     },
@@ -81,9 +67,7 @@ const splitFileContent = async (file, extension) => {
       try {
         const html = await pdf2html.html(tempPdfPath)
         logger.info('PDF converted to HTML successfully.')
-        logger.info(html.substring(0, 500))
-        // fileStorage.upload(html, 'html.html')
-        const blocks = generateChunksFromHtml(html, maxSectionLength, filename)
+        const blocks = generateChunksFromHtml(html, maxLng, filename)
 
         fs.unlinkSync(tempPdfPath)
 
@@ -96,7 +80,7 @@ const splitFileContent = async (file, extension) => {
     html: async () => {
       const html = buffer.toString('utf-8')
 
-      const blocks = generateChunksFromHtml(html, maxSectionLength, filename)
+      const blocks = generateChunksFromHtml(html, maxLng, filename)
 
       return blocks
     },
@@ -106,12 +90,7 @@ const splitFileContent = async (file, extension) => {
   return sections
 }
 
-function generateChunksFromText(
-  content,
-  headingPattern,
-  maxSectionLength,
-  filename,
-) {
+function generateChunksFromText(content, headingPattern, maxLng, filename) {
   const splittedByHeadings = content
     .split(headingPattern)
     .filter(section => section.trim() !== '')
@@ -142,7 +121,7 @@ function generateChunksFromText(
   const fragmentWithHeading = splittedByHeadings.flatMap((section, i) => {
     const heading = headingMatch[i]?.trim() || section.split('\n')[0]
 
-    const splitSections = splitByMaxLength(section, maxSectionLength)
+    const splitSections = splitByMaxLength(section, maxLng)
 
     return splitSections.map((fragment, fragmentIndex) => ({
       fragment: `FILE NAME: "${filename}"\nSECTION: "${heading}"\nFRAGMENT INDEX: ${fragmentIndex}\nCONTENT: ${fragment}`,
@@ -154,7 +133,7 @@ function generateChunksFromText(
   return fragmentWithHeading
 }
 
-function generateChunksFromHtml(htmlContent, maxSectionLength, filename) {
+function generateChunksFromHtml(htmlContent, maxLng, filename) {
   logger.info(`Processing HTML content`)
 
   const $ = cheerio.load(htmlContent)
@@ -196,8 +175,10 @@ function generateChunksFromHtml(htmlContent, maxSectionLength, filename) {
       const sentences = content.split('.')
       const splitSections = []
       let currentSec = ''
+      // const tokens = getTokens({ input: [content] })
+      // logger.info(`SECTION TOKENS: ${tokens}`)
       sentences.forEach(sentence => {
-        if (currentSec.length + sentence.length + 1 > maxSectionLength) {
+        if (currentSec.length + sentence.length + 1 > maxLng) {
           splitSections.push(currentSec.trim())
           currentSec = ''
         }

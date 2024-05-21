@@ -8,15 +8,22 @@ input UserMessage {
   image_url: [String]
 }
 
-type EmbeddingResponse {
-  embedding: [Float!]!
+input EmbeddingOptions {
+  limit: Int
+  metric: String
+  threshold: Float
 }
 
 extend type Query {
   openAi(
     input: UserMessage!
-    history: [OpenAiMessage!]
+    history: [OpenAiMessage]
     format: String
+    system: String
   ): String!
-  embeddings(input: String!): String!
+  ragSearch(
+    input: UserMessage!
+    history: [OpenAiMessage]
+    embeddingOptions: EmbeddingOptions
+  ): String!
 }

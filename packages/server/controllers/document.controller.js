@@ -11,7 +11,7 @@ const { splitFileContent } = require('./helpers/fileChunks')
 const { embeddings } = require('./openAi.controller')
 const { safeId } = require('../utilities/utils')
 
-const createDocument = async ({ file }, options = {}) => {
+const createDocument = async ({ file, maxLng }, options = {}) => {
   try {
     const { trx } = options
 
@@ -27,6 +27,7 @@ const createDocument = async ({ file }, options = {}) => {
           const allObjects = await list()
 
           let dirName = originalDirName
+
           const dirnameExists = allObjects.Contents.map(
             so => so.Key.split('/')[0],
           ).find(objK => objK.includes(`${dirName}`))
@@ -35,7 +36,7 @@ const createDocument = async ({ file }, options = {}) => {
             dirName = safeId(dirName, dirnameExists)
           }
 
-          const sections = await splitFileContent(file, extension)
+          const sections = await splitFileContent(file, extension, maxLng)
 
           const uploadedChunks = await Promise.all(
             sections.map(section => {

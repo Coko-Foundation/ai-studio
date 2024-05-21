@@ -316,7 +316,7 @@ export const initialPagedJSCSS = /* css */ `
 
 export const finishReasons = {
   content_filter: 'The content was filtered due to violating content policies.',
-  length_limit: 'The content exceeded the maximum allowed length.',
+  length: 'The content exceeded the maximum allowed length.',
   stop_token:
     'The completion was stopped by encountering a specified stop token.',
   system_error:

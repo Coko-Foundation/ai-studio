@@ -1,6 +1,7 @@
 import React, { useContext, useEffect } from 'react'
 import styled from 'styled-components'
 import { useLazyQuery, useMutation } from '@apollo/client'
+import { takeRight } from 'lodash'
 import PromptsInput from '../component-ai-assistant/PromptsInput'
 import { RAG_SEARCH_QUERY } from '../component-ai-assistant/queries/openAI'
 import ChatHistory from '../component-ai-assistant/ChatHistory'
@@ -111,14 +112,16 @@ const RagTest = () => {
     if (userPrompt.length < 2) return
     selectedCtx.history.push({ role: 'user', content: userPrompt })
 
+    const history =
+      takeRight(selectedCtx.history, settings.chat.historyMax) || []
+
     await ragSearchQuery({
       variables: {
         input: {
-          ...(userPrompt ? { text: [userPrompt] } : {}),
+          text: [userPrompt],
           ...(userImages ? { image_url: [userImages] } : {}),
         },
-        history: selectedCtx.history,
-        historyMax: settings.chat.historyMax,
+        history,
         embeddingOptions: { threshold: 0.9, limit: 20 },
       },
     })

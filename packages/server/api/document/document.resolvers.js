@@ -9,9 +9,9 @@ const {
 
 const { Document } = require('../../models')
 
-const createDocumentResolver = async (_, { file }, ctx) => {
+const createDocumentResolver = async (_, { file, maxLng }, ctx) => {
   try {
-    const document = await createDocument({ file })
+    const document = await createDocument({ file, maxLng })
     return document
   } catch (error) {
     throw new Error(error)
