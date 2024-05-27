@@ -186,6 +186,21 @@ export const addElement = (parentElement, options) => {
   const { position = 'afterend', html } = options
   parentElement.insertAdjacentHTML(position, html)
 }
+
+export const focusElementOnEditor = (element, offset = 0) => {
+  if (!element) return
+
+  const range = document.createRange()
+  const selection = window.getSelection()
+
+  range.setStart(element.firstChild, offset)
+  range.setEnd(element.firstChild, offset)
+
+  selection.removeAllRanges()
+  selection.addRange(range)
+
+  document.getElementById('assistant-ctx').focus()
+}
 // #endregion SNIPPETS
 
 export const safeId = (prefix, existingIds) => {
@@ -233,6 +248,29 @@ export const saveToLs = (save, name) => {
 export const loadFromLs = name => {
   const item = window.localStorage.getItem(name)
   return JSON.parse(item)
+}
+
+export const handleImgElementSelection = async (src, setUserImages) => {
+  const ext = src.split('.').pop()
+
+  if (!['svg'].includes(ext)) {
+    const response = await fetch(src)
+    const blob = await response.blob()
+
+    const file = new File([blob], src, {
+      type: blob.type,
+    })
+
+    if (file) {
+      const reader = new FileReader()
+
+      reader.onload = ({ target: { result: base64Img } }) => {
+        setUserImages({ base64Img, src })
+      }
+
+      reader.readAsDataURL(file)
+    }
+  }
 }
 
 export const ansi = color => {

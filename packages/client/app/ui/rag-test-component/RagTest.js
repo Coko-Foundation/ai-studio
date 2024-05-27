@@ -119,7 +119,9 @@ const RagTest = () => {
       variables: {
         input: {
           text: [userPrompt],
-          ...(userImages ? { image_url: [userImages] } : {}),
+          ...(userImages?.base64Img
+            ? { image_url: [userImages?.base64Img] }
+            : {}),
         },
         history,
         embeddingOptions: { threshold: 0.9, limit: 20 },

@@ -23,7 +23,6 @@ const createDocument = async ({ file, maxLng }, options = {}) => {
           const { filename } = await file
           const extension = filename.split('.').pop()
           const originalDirName = filename.replace(`.${extension}`, '')
-          logger.info(`EXTENSION: ${JSON.stringify(extension)}`)
           const allObjects = await list()
 
           let dirName = originalDirName

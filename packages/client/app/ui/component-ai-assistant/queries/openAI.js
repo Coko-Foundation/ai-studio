@@ -24,5 +24,9 @@ export const RAG_SEARCH_QUERY = gql`
     )
   }
 `
-
+export const CALL_DALL_E = gql`
+  query GenerateImages($input: String!, $format: String) {
+    generateImages(input: $input, format: $format)
+  }
+`
 export default CALL_OPEN_AI

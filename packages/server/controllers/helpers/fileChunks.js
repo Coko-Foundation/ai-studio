@@ -1,4 +1,4 @@
-const { logger } = require('@coko/server')
+const { logger, fileStorage } = require('@coko/server')
 const mammoth = require('mammoth')
 const fs = require('fs')
 const path = require('path')
@@ -25,6 +25,24 @@ const getBuffer = async file => {
       reject(error)
     })
   })
+}
+
+const uploadFileFromUrl = async fileUrl => {
+  try {
+    const response = await fetch(fileUrl)
+
+    if (!response.ok || response.body) {
+      throw new Error('Invalid response or no body found')
+    }
+
+    const fileStream = response.body
+    const filename = path.basename(fileUrl)
+    const storedObjects = await fileStorage.upload(fileStream, filename, {})
+    logger.info(`URL: ${storedObjects[0]?.Key || ''}`)
+    return storedObjects
+  } catch (error) {
+    throw new Error('Failed to upload file:', error)
+  }
 }
 
 const splitFileContent = async (file, extension, maxLng = 10000) => {
@@ -209,4 +227,5 @@ function generateChunksFromHtml(htmlContent, maxLng, filename) {
 module.exports = {
   splitFileContent,
   getBuffer,
+  uploadFileFromUrl,
 }

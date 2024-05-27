@@ -1,7 +1,7 @@
 /* eslint-disable jsx-a11y/label-has-associated-control */
 /* eslint-disable import/no-extraneous-dependencies */
 /* eslint-disable react/prop-types */
-import React, { useEffect, useContext } from 'react'
+import React, { useEffect, useContext, useState } from 'react'
 import styled from 'styled-components'
 import { debounce } from 'lodash'
 import { rotate360 } from '@coko/client'
@@ -25,7 +25,7 @@ const StyledForm = styled.form`
   min-height: 32px;
   justify-content: center;
   margin: 0;
-  overflow: auto;
+  overflow: visible;
   padding: 0.4rem 0.8rem;
   position: relative;
   transition: all 1s;
@@ -33,17 +33,17 @@ const StyledForm = styled.form`
   opacity: ${p => (p.$enabled ? '1' : '0.3')};
   width: 500px;
   > span > span {
-    border: 1px solid #0002;
+    border: 1px solid var(--color-blue-alpha-2);
     width: fit-content;
     border-radius: 0.3rem;
     padding: 0.3rem;
     display: flex;
-    flex-direction: column;
+    /* flex-direction: column; */
   }
   img {
-    border-radius: 0.5rem;
-    height: 50px;
-    width: 70px;
+    border-radius: 0.3rem;
+    height: 22px;
+    width: 22px;
     object-fit: contain;
   }
   textarea {
@@ -95,6 +95,8 @@ const PromptsInput = ({ disabled, className, loading, onSend, ...rest }) => {
     },
   } = useContext(CssAssistantContext)
 
+  const [showImg, setShowImg] = useState(false)
+
   useEffect(() => {
     debouncedResize()
   }, [userPrompt])
@@ -111,7 +113,7 @@ const PromptsInput = ({ disabled, className, loading, onSend, ...rest }) => {
     const reader = new FileReader()
 
     reader.onload = ({ target: { result: base64Img } }) => {
-      setUserImages(base64Img)
+      setUserImages({ base64Img, src: '' })
     }
 
     reader.readAsDataURL(file)
@@ -165,7 +167,14 @@ const PromptsInput = ({ disabled, className, loading, onSend, ...rest }) => {
           <CameraOutlined style={{ color: 'var(--color-blue)' }} />
         </label>
       </>
-      <span style={{ display: 'flex', width: '100%', alignItems: 'center' }}>
+      <span
+        style={{
+          display: 'flex',
+          width: '100%',
+          alignItems: 'center',
+          gap: '8px',
+        }}
+      >
         <textarea
           disabled={disabled}
           onChange={handleChange}
@@ -177,23 +186,48 @@ const PromptsInput = ({ disabled, className, loading, onSend, ...rest }) => {
         {userImages && (
           <span style={{ gap: '3px' }}>
             <span
+              onMouseEnter={() => setShowImg(true)}
+              onMouseLeave={() => setShowImg(false)}
               style={{
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 width: '100%',
-                marginTop: '-2px',
+                position: 'relative',
               }}
             >
-              <small style={{ color: 'var(--color-blue)' }}>Images:</small>
+              <img
+                alt="userimage"
+                src={userImages?.src || userImages.base64Img}
+                style={{ marginRight: '5px' }}
+              />
               <CloseOutlined
                 onClick={() => {
                   setUserImages('')
+                  setShowImg(false)
                 }}
-                style={{ width: '8px' }}
+                style={{ width: '8px', color: 'var(--color-blue-alpha-1)' }}
               />
             </span>
-            <img alt="userimage" src={userImages} />
+            <div
+              style={{
+                position: 'absolute',
+                bottom: '-265px',
+                padding: '10px',
+                background: '#f5f5f5',
+                boxShadow: '0 0 10px #0002',
+                pointerEvents: 'none',
+                userSelect: 'none',
+                transition: 'all 0.5s ease-in-out',
+                opacity: !showImg ? '0' : '1',
+              }}
+            >
+              <img
+                alt="userimage"
+                src={userImages?.src || userImages.base64Img}
+                style={{ width: '230px', height: '230px' }}
+              />
+            </div>
           </span>
         )}
       </span>

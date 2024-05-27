@@ -26,4 +26,5 @@ extend type Query {
     history: [OpenAiMessage]
     embeddingOptions: EmbeddingOptions
   ): String!
+  generateImages(input: String!, format: String): String!
 }

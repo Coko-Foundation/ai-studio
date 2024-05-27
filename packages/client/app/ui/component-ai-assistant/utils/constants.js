@@ -6,7 +6,7 @@ export const htmlTagNames = {
   abbr: 'Shortened',
   address: 'Location',
   area: 'Area',
-  article: 'Story',
+  article: 'Article',
   aside: 'Sidebar',
   audio: 'Sound',
   b: 'Bold',
@@ -460,6 +460,7 @@ this string can contain:
       ? '\n - If user request it, return the text from the element in context (extract it from the html, and return only the text)'
       : ''
   }
+- If 'user' requested image generation (callDallE), feedback providing info about the image that will be generated.
 
 - If none of the above you must ask user to improve his prompt in order to help you to style or modify his article.
 
@@ -487,7 +488,9 @@ const JSON_FORMAT = (
       : `"css": "${CSS_SHAPE}",`
   }
   ${
-    '' /*
+    isSingleElement
+      ? `"callDallE": - If 'user' ask you to create a image it must be the description of the image to give to dall-e, otherwise omit this property.`
+      : '' /*
     (isSingleElement && ctx.node.classList.contains('tibetan')) ||
     (!isSingleElement &&
       `addTibetan: - if 'user' asks to add a phonetic english translation addition must be true, otherwise omit this property,
@@ -501,7 +504,7 @@ ${providedText || hasNoTextContent ? `\n"content": ${CONTENT_SHAPE},` : ''}
 const IMPORTANT_NOTES = isSingleElement => `
 IMPORTANT: 
 
-- The output must always be the expected valid JSON so the changes can be applied. 
+- The output must always be the expected valid JSON with the expected structure so the changes can be applied. 
 
 - Ensure that each key is a string enclosed in double quotes and that each value is a valid CSS value, also enclosed in double quotes.
 
@@ -515,6 +518,7 @@ ${
     : `\t\t- You must create a new snippet including necessary styles for the element and its childs
     - You must add as much details as possible to achieve the most similar appearence`
 }
+- If 'user' does not say the oposite, consider the previous prompts tasks completed successfully.
 VERY IMPORTANT: Ensure that your response is ALWAYS the expected valid JSON, never text, if you have something to say it must be on the feedback from the JSON object.
 `
 

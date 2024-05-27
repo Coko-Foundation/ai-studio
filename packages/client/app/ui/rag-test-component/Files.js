@@ -304,7 +304,7 @@ export const Files = ({
     getChunks({
       variables: {
         id,
-        start: sectionsPageCurrent || 0,
+        start: sectionsPageCurrent ?? 0,
         length: 10,
       },
     }).then(({ data }) => {
@@ -392,7 +392,7 @@ export const Files = ({
       <FilesAndChunksScrollWrapper
         $flexXaxis={chunks ? 'center' : 'flex-start'}
       >
-        {chunks?.chunks?.length > 0 ? (
+        {chunks ? (
           <ChunksMap data={chunks?.chunks} loading={chunksLoading} />
         ) : (
           <FilesMap

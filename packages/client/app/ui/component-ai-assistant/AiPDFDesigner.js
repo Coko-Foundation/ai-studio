@@ -5,7 +5,7 @@ import React, { useContext, useEffect, useRef, useState } from 'react'
 import styled, { keyframes } from 'styled-components'
 import { DeleteOutlined, PrinterOutlined } from '@ant-design/icons'
 
-import { merge, takeRight } from 'lodash'
+import { takeRight } from 'lodash'
 import { useLazyQuery, useMutation } from '@apollo/client'
 import Editor from './components/Editor'
 import PromptsInput from './PromptsInput'
@@ -30,7 +30,7 @@ import ChatBubble from './ChatBubble'
 import ChatHistory from './ChatHistory'
 import SettingsMenu from './components/SettingsMenu'
 import { SnippetsManager } from './components/SnippetsManager'
-import { CALL_OPEN_AI } from './queries/openAI'
+import { CALL_DALL_E, CALL_OPEN_AI } from './queries/openAI'
 import { GET_SETTINGS, UPDATE_SETTINGS } from './queries/settings'
 // #endregion IMPORTS ----------------------------------------------------------------
 
@@ -40,7 +40,6 @@ const Assistant = styled(PromptsInput)`
   border-radius: 0;
   border-top: none;
   margin: 10px 0;
-  overflow: hidden;
   padding: 0 10px;
   width: 480px;
 
@@ -295,6 +294,22 @@ const OverlayAnimated = styled(LoadingOverlay)`
 `
 
 // #endregion STYLEDS
+const voidElements = [
+  'area',
+  'base',
+  'br',
+  'col',
+  'embed',
+  'hr',
+  'img',
+  'input',
+  'link',
+  'meta',
+  'param',
+  'source',
+  'track',
+  'wbr',
+]
 
 const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
   // #region REACT Hooks ----------------------------------------------------------------
@@ -342,8 +357,14 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
 
   const [updateSettings] = useMutation(UPDATE_SETTINGS)
 
+  const [callDalle, { loading: dalleLoading }] = useLazyQuery(CALL_DALL_E, {
+    // onCompleted: ({ generateImages }) => {
+    //   console.log(generateImages)
+    // },
+  })
+
   const [callOpenAi, { loading, error }] = useLazyQuery(CALL_OPEN_AI, {
-    onCompleted: ({ openAi }) => {
+    onCompleted: async ({ openAi }) => {
       const { message = '', finish_reason: finishReason = '' } =
         JSON.parse(openAi)
 
@@ -358,6 +379,7 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
             content = '',
             insertHtml,
             addTibetan,
+            callDallE,
           } = response
 
           if (resCss || insertHtml || snippet || content || addTibetan) {
@@ -374,7 +396,25 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
             setCss(styleSheetRef.current.textContent)
           }
 
-          insertHtml && addElement(selectedNode, insertHtml)
+          insertHtml &&
+            addElement(selectedNode, {
+              ...insertHtml,
+              position: !voidElements.includes(selectedNode.localName)
+                ? insertHtml.position
+                : 'afterend',
+            })
+
+          if (callDallE) {
+            const {
+              data: { generateImages },
+            } = await callDalle({
+              variables: { input: callDallE },
+            })
+
+            addElement(selectedNode, {
+              html: `<img class="aid-snip-img-default" src="${generateImages}" />`,
+            })
+          }
           /* #tibetan */
           // addTibetan &&
           //   (ctxIsHtmlSrc
@@ -425,7 +465,6 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
 
   // #region EFFECTS -----------------------------------------------------------------------
   useEffect(() => {
-    passedSettings && setSettings(merge({}, settings, passedSettings))
     window.addEventListener('keydown', keyShortcuts)
 
     return () => {
@@ -525,7 +564,7 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
       variables: {
         input: {
           text: [userPrompt],
-          ...(userImages ? { image_url: [userImages] } : {}),
+          ...(userImages?.base64Img ? { image_url: [userImages.base64Img] } : {}),
         },
         system: systemGuidelinesV2(systemPayload),
         history: takeRight(selectedCtx.history, settings.chat.historyMax) || [],
@@ -564,6 +603,7 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
 
   // #endregion HANDLERS & HELPERS ----------------------------------------------------------------
 
+  // #region COMPONENT -------------------------------------------------------------------------
   return (
     <Root>
       {settings?.snippetsManager?.snippets && (
@@ -575,7 +615,7 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
         <CssAssistantUi>
           <ChatBubble forceHide={showChat} onRight />
           <Assistant
-            loading={loading}
+            loading={loading || dalleLoading}
             onSend={handleSend}
             placeholder="Type here how your article should look..."
           />
@@ -664,9 +704,9 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
                 : 'Article'}
             </button>
           </WindowHeading>
-          {loading && <LoadingOverlay />}
-          <OverlayAnimated $loading={loading}>
-            <span>Processing...</span>
+          {(loading || dalleLoading) && <LoadingOverlay />}
+          <OverlayAnimated $loading={loading || dalleLoading}>
+            <span>{loading ? 'Processing...' : 'Generating image'}</span>
           </OverlayAnimated>
           <EditorContainer
             $loading={loading}
@@ -699,6 +739,7 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
       </WindowsContainer>
     </Root>
   )
+  // #endregion COMPONENT -------------------------------------------------------------------------
 }
 
 export default AiPDFDesigner

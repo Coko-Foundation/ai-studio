@@ -1,12 +1,15 @@
 /* eslint-disable no-await-in-loop */
 const axios = require('axios')
 const { logger } = require('@coko/server')
+const stream = require('stream')
 const { callOn } = require('../utilities/utils')
 const { getTokens } = require('../api/helpers')
 
+const { OPENAI_API_KEY } = process.env
 const COMPLETIONS_ENDPOINT = 'https://api.openai.com/v1/chat/completions'
 const EMBEDDINGS_ENDPOINT = 'https://api.openai.com/v1/embeddings'
-const { OPENAI_API_KEY } = process.env
+const IMAGES_ENDPOINT = 'https://api.openai.com/v1/images/generations'
+const DALL_E_MODEL = 'dall-e-3'
 const EMBEDDINGS_MODEL = 'text-embedding-3-small'
 const GPT_MODEL = 'gpt-4o'
 
@@ -76,6 +79,29 @@ const openAi = async ({
   }
 }
 
+const generateImages = async ({ input, format = 'b64_json' }) => {
+  try {
+    logger.info('\x1b[33generating image')
+
+    if (!OPENAI_API_KEY) {
+      throw new Error('Missing access key')
+    }
+
+    const payload = {
+      model: DALL_E_MODEL,
+      prompt: input,
+      n: 1,
+      // response_format: format,
+    }
+
+    const response = await axios.post(IMAGES_ENDPOINT, payload, HEADERS)
+    return response.data
+  } catch (e) {
+    console.error('openAi:', e)
+    throw new Error(e)
+  }
+}
+
 const embeddings = async (input, retries = 3, delay = 5000) => {
   try {
     if (!OPENAI_API_KEY) {
@@ -122,4 +148,21 @@ const embeddings = async (input, retries = 3, delay = 5000) => {
   }
 }
 
-module.exports = { openAi, embeddings }
+const getImageStreamFromURL = async url => {
+  try {
+    const response = await axios.get(url, { responseType: 'arraybuffer' })
+    const base64 = Buffer.from(response.data, 'binary').toString('base64')
+
+    const buffer = Buffer.from(base64, 'base64')
+
+    const passThroughStream = new stream.PassThrough()
+
+    passThroughStream.end(buffer)
+    return { stream: passThroughStream, base64 }
+  } catch (error) {
+    logger.error('Error fetching image:', error)
+    return ''
+  }
+}
+
+module.exports = { openAi, embeddings, generateImages, getImageStreamFromURL }

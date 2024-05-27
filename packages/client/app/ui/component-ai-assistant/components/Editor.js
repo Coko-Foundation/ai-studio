@@ -3,7 +3,11 @@ import React, { useContext, useEffect, useRef } from 'react'
 import styled from 'styled-components'
 import horizontalLogo from '../../../../static/AI Design Studio-Logo-horizontal.svg'
 import { CssAssistantContext } from '../hooks/CssAssistantContext'
-import { parseContent, setImagesDefaultStyles } from '../utils'
+import {
+  handleImgElementSelection,
+  parseContent,
+  setImagesDefaultStyles,
+} from '../utils'
 import useIncrementalTarget from '../hooks/useIncrementalTarget'
 
 const EditorWrapper = styled.div`
@@ -48,6 +52,7 @@ const Editor = ({ stylesFromSource, updatePreview }) => {
     createStyleSheet,
     onHistory,
     settings,
+    setUserImages,
   } = useContext(CssAssistantContext)
 
   const { contentEditable, enablePaste } = settings.editor
@@ -106,6 +111,7 @@ const Editor = ({ stylesFromSource, updatePreview }) => {
       setPassedContent(
         parseContent(/* html */ `<section><img
         alt="AI Design Studio"
+        class="aid-snip-img-default"
         src=${horizontalLogo}
       /><p>You can paste the content here</p></section>`),
       )
@@ -117,7 +123,7 @@ const Editor = ({ stylesFromSource, updatePreview }) => {
     htmlSrc && htmlSrc.click()
   }, [passedContent])
 
-  const handleSelection = e => {
+  const handleSelection = async e => {
     if (e.target.dataset.element === 'element-options') return
     e.preventDefault()
     e.stopPropagation()
@@ -142,6 +148,8 @@ const Editor = ({ stylesFromSource, updatePreview }) => {
 
       setMarkedSnippet('')
     })
+    if (e.target.localName !== 'img') return
+    await handleImgElementSelection(e.target.getAttribute('src'), setUserImages)
   }
 
   return (

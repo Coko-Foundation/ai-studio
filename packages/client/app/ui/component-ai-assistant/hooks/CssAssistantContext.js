@@ -37,6 +37,12 @@ const defaultSettings = {
     markNewSnippet: true,
     snippets: [
       {
+        className: 'img-default',
+        elementType: 'img',
+        description: 'Default styles for images',
+        classBody: 'width: 100%; height: auto; object-fit: contain;',
+      },
+      {
         className: 'excel-table',
         elementType: 'table',
         description:
