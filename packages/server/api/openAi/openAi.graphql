@@ -14,6 +14,18 @@ input EmbeddingOptions {
   threshold: Float
 }
 
+type DallEImage {
+  s3url: String
+  imageKey: String
+}
+
+type ImageData {
+  url: String
+  key: String
+  size: String
+  modified: String
+}
+
 extend type Query {
   openAi(
     input: UserMessage!
@@ -21,10 +33,16 @@ extend type Query {
     format: String
     system: String
   ): String!
+
   ragSearch(
     input: UserMessage!
     history: [OpenAiMessage]
     embeddingOptions: EmbeddingOptions
   ): String!
-  generateImages(input: String!, format: String): String!
+
+  generateImages(input: String!, format: String): DallEImage!
+
+  getImageUrl(imagekey: String!): String!
+
+  getGeneratedImages(size: String): [ImageData]
 }

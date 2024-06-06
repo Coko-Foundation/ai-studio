@@ -152,7 +152,7 @@ export const snippetsToCssText = (
     )
     .join('\n')
 
-export const getSnippetsBy = (node, snippets) => {
+export const getSnippetsByNode = (node, snippets) => {
   const classList = [...node.classList].map(c => c.replace('aid-snip-', ''))
 
   const snips = snippets
@@ -250,10 +250,32 @@ export const loadFromLs = name => {
   return JSON.parse(item)
 }
 
-export const handleImgElementSelection = async (src, setUserImages) => {
-  const ext = src.split('.').pop()
+export const handleImgElementSelection = async ({
+  target,
+  setUserImages,
+  getImageUrl,
+  imageKey,
+}) => {
+  let src = ''
+  const imgkey = target?.dataset?.imgkey ?? imageKey
 
-  if (!['svg'].includes(ext)) {
+  if (target) {
+    const { src: baseSrc } = target
+    src = baseSrc
+  }
+
+  if (imgkey) {
+    await getImageUrl(imgkey, ({ data: { getImageUrl: url } }) => {
+      src = url
+      target && target.setAttribute('src', url)
+    })
+  }
+
+  if (!setUserImages) return src
+
+  const ext = src?.split('.')?.pop()
+
+  if (!ext || !['svg'].includes(ext)) {
     const response = await fetch(src)
     const blob = await response.blob()
 
@@ -271,6 +293,13 @@ export const handleImgElementSelection = async (src, setUserImages) => {
       reader.readAsDataURL(file)
     }
   }
+
+  return src
+}
+
+export const formatDate = dateString => {
+  const date = new Date(dateString).toLocaleString()
+  return date
 }
 
 export const ansi = color => {

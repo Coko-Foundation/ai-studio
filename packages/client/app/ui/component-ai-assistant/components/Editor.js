@@ -34,7 +34,7 @@ const StyledEditor = styled.div`
   }
 `
 
-const Editor = ({ stylesFromSource, updatePreview }) => {
+const Editor = ({ stylesFromSource, updatePreview, getImageUrl }) => {
   const {
     setHtmlSrc,
     htmlSrc,
@@ -95,9 +95,9 @@ const Editor = ({ stylesFromSource, updatePreview }) => {
   useEffect(() => {
     return () => {
       if (htmlSrc) {
-        ;[...htmlSrc.children].forEach(child =>
-          child.removeEventListener('click', handleSelection),
-        )
+        ;[...htmlSrc.children].forEach(child => {
+          child.removeEventListener('click', handleSelection)
+        })
         htmlSrc.parentNode.parentNode.removeEventListener(
           'click',
           handleSelection,
@@ -149,7 +149,11 @@ const Editor = ({ stylesFromSource, updatePreview }) => {
       setMarkedSnippet('')
     })
     if (e.target.localName !== 'img') return
-    await handleImgElementSelection(e.target.getAttribute('src'), setUserImages)
+    await handleImgElementSelection({
+      target: e.target,
+      setUserImages,
+      getImageUrl,
+    })
   }
 
   return (

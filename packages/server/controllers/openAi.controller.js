@@ -1,9 +1,11 @@
 /* eslint-disable no-await-in-loop */
-const axios = require('axios')
+const { post, get } = require('axios')
 const { logger } = require('@coko/server')
 const stream = require('stream')
 const { callOn } = require('../utilities/utils')
-const { getTokens } = require('../api/helpers')
+const { getTokens, systemMessageRAG } = require('../api/helpers')
+const { Embedding } = require('../models')
+const { getFileContents } = require('./document.controller')
 
 const { OPENAI_API_KEY } = process.env
 const COMPLETIONS_ENDPOINT = 'https://api.openai.com/v1/chat/completions'
@@ -46,8 +48,6 @@ const openAi = async ({
       throw new Error('Missing access key')
     }
 
-    const messages = [systemMessage(system), ...history, userMessages(input)]
-
     const ctxWindow = getTokens({
       input: [
         input.text.join('\n'),
@@ -58,7 +58,13 @@ const openAi = async ({
       model: 'gpt-4',
     })
 
-    logger.info(`TOKENS: ${ctxWindow}`)
+    logger.info(
+      `\x1b[33mQuerying AI using: \x1b[32m${GPT_MODEL}, \x1b[33m tokens: ${`\x1b[3${
+        ctxWindow < 30000 ? '2' : '1'
+      }m`}${ctxWindow} `,
+    )
+
+    const messages = [systemMessage(system), ...history, userMessages(input)]
 
     const payload = {
       model: GPT_MODEL,
@@ -68,9 +74,7 @@ const openAi = async ({
       temperature: 0,
     }
 
-    const response = await axios.post(COMPLETIONS_ENDPOINT, payload, HEADERS)
-
-    logger.info(JSON.stringify(response.data.usage))
+    const response = await post(COMPLETIONS_ENDPOINT, payload, HEADERS)
 
     return JSON.stringify(response.data.choices[0])
   } catch (e) {
@@ -81,7 +85,7 @@ const openAi = async ({
 
 const generateImages = async ({ input, format = 'b64_json' }) => {
   try {
-    logger.info('\x1b[33generating image')
+    logger.info(`\x1b[33mGenerating image using: \x1b[32m${DALL_E_MODEL} `)
 
     if (!OPENAI_API_KEY) {
       throw new Error('Missing access key')
@@ -91,10 +95,11 @@ const generateImages = async ({ input, format = 'b64_json' }) => {
       model: DALL_E_MODEL,
       prompt: input,
       n: 1,
-      // response_format: format,
+      size: '1024x1024',
+      // response_format: format, // there's an issue with this
     }
 
-    const response = await axios.post(IMAGES_ENDPOINT, payload, HEADERS)
+    const response = await post(IMAGES_ENDPOINT, payload, HEADERS)
     return response.data
   } catch (e) {
     console.error('openAi:', e)
@@ -103,6 +108,14 @@ const generateImages = async ({ input, format = 'b64_json' }) => {
 }
 
 const embeddings = async (input, retries = 3, delay = 5000) => {
+  const tokens = getTokens({
+    input: [input],
+  })
+
+  logger.info(
+    `\x1b[33mGenerating embedding using: \x1b[32m${EMBEDDINGS_MODEL}, \x1b[33m tokens: \x1b[32m${tokens}`,
+  )
+
   try {
     if (!OPENAI_API_KEY) {
       throw new Error('Missing access key')
@@ -115,16 +128,10 @@ const embeddings = async (input, retries = 3, delay = 5000) => {
       input,
     }
 
-    const ctxWindow = getTokens({
-      input: [input],
-    })
-
-    logger.info(ctxWindow)
-
     // eslint-disable-next-line no-plusplus
     for (let attempt = 0; attempt <= retries; attempt++) {
       try {
-        response = await axios.post(EMBEDDINGS_ENDPOINT, payload, HEADERS)
+        response = await post(EMBEDDINGS_ENDPOINT, payload, HEADERS)
         break
       } catch (error) {
         if (error.response && error.response.status === 429) {
@@ -150,7 +157,7 @@ const embeddings = async (input, retries = 3, delay = 5000) => {
 
 const getImageStreamFromURL = async url => {
   try {
-    const response = await axios.get(url, { responseType: 'arraybuffer' })
+    const response = await get(url, { responseType: 'arraybuffer' })
     const base64 = Buffer.from(response.data, 'binary').toString('base64')
 
     const buffer = Buffer.from(base64, 'base64')
@@ -165,4 +172,38 @@ const getImageStreamFromURL = async url => {
   }
 }
 
-module.exports = { openAi, embeddings, generateImages, getImageStreamFromURL }
+const ragSearch = async (input, embeddingOptions, history) => {
+  logger.info(`\x1b[32mGenerating RAG query`)
+
+  const resultedEmbeddingData = await embeddings(input.text.join('\n'))
+  const { data } = JSON.parse(resultedEmbeddingData)
+  const { embedding } = data[0]
+
+  const embeddingsFound = await Embedding.indexedSimilaritySearch({
+    embedding,
+    ...embeddingOptions,
+  })
+
+  const embeddingsContent = await Promise.all(
+    embeddingsFound.map(m => getFileContents(m.storedObjectKey)),
+  )
+
+  const system = systemMessageRAG(embeddingsContent)
+
+  const queryOpenAi = await openAi({
+    input,
+    history,
+    system,
+    format: 'text',
+  })
+
+  return queryOpenAi
+}
+
+module.exports = {
+  openAi,
+  embeddings,
+  generateImages,
+  ragSearch,
+  getImageStreamFromURL,
+}

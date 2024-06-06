@@ -1,9 +1,9 @@
 /* stylelint-disable no-descending-specificity */
 /* eslint-disable no-nested-ternary */
 /* eslint-disable react/prop-types */
-import React, { useContext, useMemo, useState } from 'react'
-import styled from 'styled-components'
-import { capitalize } from 'lodash'
+import React, { useContext, useEffect, useMemo, useState } from 'react'
+import styled, { keyframes } from 'styled-components'
+import { capitalize, keys } from 'lodash'
 import {
   CodeOutlined,
   DeleteOutlined,
@@ -11,14 +11,56 @@ import {
   MinusOutlined,
   PlusOutlined,
   FullscreenOutlined,
+  SwitcherFilled,
+  UpCircleFilled,
+  DownCircleFilled,
+  PictureFilled,
 } from '@ant-design/icons'
 import ReactCodeMirror from '@uiw/react-codemirror'
-import { css } from '@codemirror/lang-css'
-import { htmlTagNames } from '../utils'
+import { css as cssLang } from '@codemirror/lang-css'
+import {
+  addElement,
+  formatDate,
+  handleImgElementSelection,
+  htmlTagNames,
+} from '../utils'
+import Each from '../utils/Each'
 import { CssAssistantContext } from '../hooks/CssAssistantContext'
 import Toggle from './Toggle'
 
+const tabsColors = {
+  images: 'var(--color-orange)',
+  snippets: 'var(--color-green)',
+  templates: 'var(--color-yellow)',
+}
+
+const ButtonBase = styled.button.attrs({ type: 'button' })`
+  display: flex;
+  background-color: transparent;
+  border: none;
+  border-radius: 0;
+  color: #555;
+  cursor: pointer;
+  margin: 0;
+  outline: none;
+  width: fit-content;
+`
+
+const imagesShow = keyframes`
+from {
+  transform: scale(0);
+  opacity: 0;
+}
+
+to {
+  transform: scale(1);
+  opacity: 1;
+}
+`
+
 const Root = styled.div`
+  --grid-images-per-row: 5;
+
   background-color: #fff;
   border-left: ${p => (p.alignment === 'right' ? '1px solid #0002' : '')};
   border-right: ${p => (p.alignment === 'left' ? '1px solid #0002' : '')};
@@ -41,16 +83,6 @@ const Root = styled.div`
     height: 100%;
     overflow-y: auto;
   }
-
-  > span {
-    button {
-      background-color: transparent;
-      border: none;
-      border-radius: 0;
-      color: #555;
-      width: fit-content;
-    }
-  }
 `
 
 const ListContainer = styled.ul`
@@ -59,7 +91,6 @@ const ListContainer = styled.ul`
   gap: 8px;
   list-style: none;
   margin-top: 5px;
-  max-width: 900px;
   padding: 15px;
 `
 
@@ -149,39 +180,50 @@ const Heading = styled.span`
   background-color: var(--color-blue);
   display: flex;
   justify-content: space-between;
-  padding: 0.5rem 1rem;
+  padding: 0;
   /* cursor: ${p => (p.$dragging ? 'grabbing' : 'grab')}; */
-
-  > span > svg,
-  .anticon svg {
+  > span {
     display: flex;
-    height: 18px;
-    width: 18px;
+    > svg,
+    .anticon svg {
+      display: flex;
+      height: 18px;
+      width: 18px;
+    }
   }
 
   .anticon svg {
     color: var(--color-states-dark);
-  }
-
-  h3 {
-    color: #fff;
-    font-size: 14px;
-    line-height: 1;
-    margin: 0;
   }
 `
 
 const Group = styled.div`
   display: flex;
   justify-content: space-between;
-  padding: 0 10px;
-
+  padding: 0 3px 0 8px;
   p {
     margin: 0;
   }
 
   span {
     display: flex;
+  }
+`
+
+const MainTab = styled(ButtonBase)`
+  align-items: center;
+  background-color: ${p => tabsColors[p.$tabkey]};
+  justify-content: center;
+  box-shadow: inset 0 0 5px #0002;
+  padding: 10px;
+  min-width: 20%;
+
+  > h3 {
+    color: #fff;
+    font-size: 14px;
+    line-height: 1;
+    margin: 0;
+    text-shadow: 0 0 2px #000;
   }
 `
 
@@ -206,8 +248,7 @@ const SnippetOptions = styled.span`
   }
 `
 
-const SnippetsFilterButton = styled.button`
-  border: none;
+const SnippetsFilterButton = styled(ButtonBase)`
   margin-inline: 8px;
   padding-inline: 0;
   transition: all 0.5s ease-in-out;
@@ -216,6 +257,7 @@ const SnippetsFilterButton = styled.button`
 const TypesList = styled.span`
   background-color: #f8fbfb;
   border-top: 1px solid #0001;
+  display: flex;
   padding: 0.3rem 0.5rem;
 `
 
@@ -236,142 +278,67 @@ const CssEditor = styled(ReactCodeMirror)`
   }
 `
 
-// eslint-disable-next-line react/prop-types
-export const SnippetsManager = ({ updatePreview, alignment = 'right' }) => {
-  const {
-    settings,
-    onHistory,
-    removeSnippet,
-    selectedCtx,
-    htmlSrc,
-    markedSnippet,
-    setMarkedSnippet,
-  } = useContext(CssAssistantContext)
+const ImagesGridList = styled(ListContainer)`
+  --list-container-padding: 15px;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 10px;
+  height: fit-content;
+  width: 100%;
+  padding: var(--list-container-padding);
+`
 
-  const [width, setWidth] = useState('50%')
-  const [filter, setFilter] = useState('all')
-  const [selectedSnippets, setSelectedSnippets] = useState([])
+const ImageItem = styled.li`
+  animation: ${imagesShow} 0.5s;
+  animation-delay: ${p => `${0.1 * p.$index}s`};
+  animation-fill-mode: forwards;
+  aspect-ratio: 1 / 1;
+  display: flex;
+  width: calc(
+    (100% / var(--grid-images-per-row)) -
+      round(up, var(--list-container-padding) / 2, 1px)
+  );
+  object-fit: contain;
+  opacity: 0;
+  position: relative;
 
-  const removeSnip = name => {
-    onHistory.addRegistry('undo')
-    removeSnippet(name)
-    markedSnippet === name && setMarkedSnippet('')
-    updatePreview()
+  > img {
+    aspect-ratio: 1 / 1;
+    object-fit: contain;
+    width: 100%;
   }
 
-  const nodeIsHtmlSrc = selectedCtx?.node === htmlSrc
+  > span {
+    display: flex;
+    position: absolute;
+    padding: 5px 8px;
+    margin: 3px;
+    gap: 3px;
+    background-color: #fffb;
+    border-radius: 10px;
+    box-shadow: 0 0 3px #0007;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.4s;
+  }
 
-  const mapSnippets = ({ className, ...rest }) => (
-    <SnippetsList
-      filter={filter}
-      key={`${className}snipmanager`}
-      removeSnip={removeSnip}
-      selectedSnippets={selectedSnippets}
-      setSelectedSnippets={setSelectedSnippets}
-      snippetName={className}
-      snippetValue={rest}
-      updatePreview={updatePreview}
-    />
-  )
+  &:hover {
+    > span {
+      opacity: 1;
+      pointer-events: all;
+    }
+  }
+`
 
-  const allElementTypes = [
-    'all',
-    ...new Set(
-      settings.snippetsManager.snippets.map(v => v.elementType).reverse(),
-    ),
-  ]
+const TemplateEditor = styled(CssEditor)`
+  > :first-child {
+    height: 100%;
+    max-height: unset;
+  }
+`
 
-  const mappedSnippets = useMemo(
-    () => settings.snippetsManager.snippets.map(mapSnippets).reverse(),
-    [
-      selectedCtx,
-      mapSnippets,
-      settings.snippetsManager.snippets,
-      filter,
-      selectedSnippets,
-    ],
-  )
-
-  return (
-    <Root
-      alignment={width !== '100%' && alignment}
-      onClick={() => setSelectedSnippets([])}
-      style={{ [alignment]: 0, width }}
-    >
-      <Heading>
-        <h3>SNIPPETS MANAGER</h3>
-        <span>
-          <FullscreenOutlined
-            onClick={() => setWidth(width === '50%' ? '100%' : '50%')}
-            style={{ color: '#fff' }}
-          />
-        </span>
-      </Heading>
-      <TypesList onClick={e => e.stopPropagation()}>
-        {allElementTypes.map(type => (
-          <SnippetsFilterButton
-            key={type}
-            onClick={e => {
-              e.stopPropagation()
-              setFilter(type)
-              setSelectedSnippets([])
-            }}
-            style={{
-              borderBottom: `2px solid ${
-                filter === type ? 'var(--color-blue)' : '#fff0'
-              }`,
-            }}
-          >
-            {htmlTagNames[type] ? htmlTagNames[type] : capitalize(type)}
-          </SnippetsFilterButton>
-        ))}
-      </TypesList>
-
-      <Group style={{ position: 'relative', overflowY: 'scroll' }}>
-        {selectedSnippets.length > 1 && (
-          <SnippetOptions>
-            {!nodeIsHtmlSrc && (
-              <>
-                <PlusOutlined
-                  onClick={e => {
-                    e.stopPropagation()
-                    selectedSnippets.forEach(snippet => {
-                      selectedCtx.node.classList.add(`aid-snip-${snippet}`)
-                    })
-                    updatePreview(true)
-                  }}
-                  title="Add selected snippets"
-                />
-                <MinusOutlined
-                  onClick={() => {
-                    selectedSnippets.forEach(snippet => {
-                      selectedCtx.node.classList.remove(`aid-snip-${snippet}`)
-                    })
-                    updatePreview(true)
-                  }}
-                  title="Remove selected snippets"
-                />
-              </>
-            )}
-            <DeleteOutlined
-              onClick={() => {
-                selectedSnippets.forEach(snippet => {
-                  removeSnip(snippet)
-                })
-                setSelectedSnippets([])
-                updatePreview(true)
-              }}
-              title="Remove selected snippets (from document)"
-            />
-          </SnippetOptions>
-        )}
-        <ListContainer>{mappedSnippets}</ListContainer>
-      </Group>
-    </Root>
-  )
-}
-
-const SnippetsList = ({
+const SnippetItem = ({
   snippetName,
   snippetValue,
   updatePreview,
@@ -418,6 +385,34 @@ const SnippetsList = ({
     updatePreview()
   }
 
+  const handleEdit = e => {
+    e.preventDefault()
+    e.stopPropagation()
+    setMarkedSnippet(isMarked ? '' : snippetName)
+  }
+
+  const handleDelete = e => {
+    e.preventDefault()
+    e.stopPropagation()
+    removeSnip(snippetName)
+  }
+
+  const handleCode = e => {
+    e.preventDefault()
+    e.stopPropagation()
+    setShowCss(!showCss)
+  }
+
+  const handleToggleSelectSnippet = e => {
+    e.preventDefault()
+    e.stopPropagation()
+    setSelectedSnippets(prev =>
+      selectedSnippets.includes(snippetName)
+        ? prev.filter(s => s !== snippetName)
+        : [...prev, snippetName],
+    )
+  }
+
   return (
     (snippetValue.elementType === filter || filter === 'all' || !filter) && (
       <ListItem
@@ -425,15 +420,7 @@ const SnippetsList = ({
         $marked={isMarked}
         $selected={selectedSnippets.includes(snippetName)}
         key={`${snippetName}-sn`}
-        onClick={e => {
-          e.preventDefault()
-          e.stopPropagation()
-          setSelectedSnippets(prev =>
-            selectedSnippets.includes(snippetName)
-              ? prev.filter(s => s !== snippetName)
-              : [...prev, snippetName],
-          )
-        }}
+        onClick={handleToggleSelectSnippet}
       >
         <span>
           <h4>{capitalize(snippetName.replaceAll('-', ' '))}</h4>
@@ -448,30 +435,18 @@ const SnippetsList = ({
             {isAdded && isMarked && <small>editing</small>}
             {isMarked && (
               <CodeOutlined
-                onClick={e => {
-                  e.preventDefault()
-                  e.stopPropagation()
-                  setShowCss(!showCss)
-                }}
+                onClick={handleCode}
                 title={`${showCss ? 'Hide' : 'Show'} CSS editor`}
               />
             )}
             {isAdded && (
               <EditOutlined
-                onClick={e => {
-                  e.preventDefault()
-                  e.stopPropagation()
-                  setMarkedSnippet(isMarked ? '' : snippetName)
-                }}
+                onClick={handleEdit}
                 title={`Edit snippet via prompt: \nYou can update the styles, description\n name of the snippet and/or create a copy.\n Only one snippet can be edited at a time.\n`}
               />
             )}
             <DeleteOutlined
-              onClick={e => {
-                e.preventDefault()
-                e.stopPropagation()
-                removeSnip(snippetName)
-              }}
+              onClick={handleDelete}
               style={{ marginRight: '8px' }}
               title="Remove snippet(from document)"
             />
@@ -494,7 +469,7 @@ const SnippetsList = ({
           </span>
           {isMarked && showCss && (
             <CssEditor
-              extensions={[css()]}
+              extensions={[cssLang()]}
               onChange={content => {
                 updateSnippetBody(snippetName, content)
                 updatePreview(true)
@@ -509,6 +484,291 @@ const SnippetsList = ({
         </span>
       </ListItem>
     )
+  )
+}
+
+const ImagesTabContent = ({ imagesData, getImageUrl, updatePreview }) => {
+  const { selectedCtx, htmlSrc, setUserImages } =
+    useContext(CssAssistantContext)
+
+  const ctxIsHtmlSrc = selectedCtx?.node === htmlSrc
+  const [images, setImages] = useState([...imagesData])
+  const [newImages, setNewImages] = useState([])
+
+  useEffect(() => {
+    setNewImages(
+      imagesData
+        .map(img => img.key)
+        .filter(imgkey => !images.map(img => img.key).includes(imgkey)),
+    )
+    imagesData && setImages(imagesData)
+  }, [imagesData])
+
+  const switchImages = async key => {
+    const src = await handleImgElementSelection({
+      getImageUrl,
+      imageKey: key.replace('_small.png', '_full.png'),
+    })
+
+    selectedCtx.node.setAttribute('src', src)
+    selectedCtx.node.setAttribute(
+      'data-imgkey',
+      key.replace('_small.png', '_full.png'),
+    )
+    updatePreview(true)
+  }
+
+  const addImage = async (position, key) => {
+    const src = await handleImgElementSelection({
+      getImageUrl,
+      imageKey: key.replace('_small.png', '_full.png'),
+    })
+
+    addElement(selectedCtx.node, {
+      position,
+      html: `<img src="${src}" alt="dall-e generated img" data-imgkey="${key.replace(
+        '_small.png',
+        '_full.png',
+      )}" class="aid-snip-img-default"/>`,
+    })
+
+    updatePreview(true)
+  }
+
+  const sendImageToPrompt = key => {
+    handleImgElementSelection({
+      setUserImages,
+      getImageUrl,
+      imageKey: key,
+    })
+  }
+
+  const imageItem = ({ url, key, modified }, i) => (
+    <ImageItem
+      $index={!newImages.includes(key) ? i : 0}
+      title={`Generated on: ${formatDate(modified)}`}
+    >
+      <span>
+        <PictureFilled
+          onClick={() => sendImageToPrompt(key)}
+          title="Send to prompt"
+        />
+        {!ctxIsHtmlSrc && (
+          <>
+            {selectedCtx.node.localName === 'img' && (
+              <SwitcherFilled
+                onClick={async () => switchImages(key)}
+                title="Replace selected image"
+              />
+            )}
+            <UpCircleFilled
+              onClick={async () => addImage('beforebegin', key)}
+              title="Insert before selected element"
+            />
+            <DownCircleFilled
+              onClick={async () => addImage('afterend', key)}
+              title="Insert after selected element"
+            />
+          </>
+        )}
+      </span>
+      <img alt="dall-e generated img" data-imgkey={key} src={url} />
+    </ImageItem>
+  )
+
+  return (
+    <ImagesGridList>
+      <Each
+        condition={imagesData.length > 0}
+        fallback={<p>No images added</p>}
+        of={imagesData}
+        render={imageItem}
+      />
+    </ImagesGridList>
+  )
+}
+
+// eslint-disable-next-line react/prop-types
+export const SnippetsManager = ({
+  updatePreview,
+  alignment = 'right',
+  imagesData,
+  getImageUrl,
+}) => {
+  const {
+    settings,
+    onHistory,
+    removeSnippet,
+    selectedCtx,
+    htmlSrc,
+    markedSnippet,
+    setMarkedSnippet,
+    setCss,
+    css,
+  } = useContext(CssAssistantContext)
+
+  const [width, setWidth] = useState('50%')
+  const [filter, setFilter] = useState('all')
+  const [selectedSnippets, setSelectedSnippets] = useState([])
+  const [currentTab, setCurrentTab] = useState('images')
+
+  const setTab = tabName => {
+    keys(tabs).includes(tabName) && setCurrentTab(tabName)
+  }
+
+  const removeSnip = name => {
+    onHistory.addRegistry('undo')
+    removeSnippet(name)
+    markedSnippet === name && setMarkedSnippet('')
+    updatePreview()
+  }
+
+  const nodeIsHtmlSrc = selectedCtx?.node === htmlSrc
+
+  const mapSnippets = ({ className, ...rest }) => (
+    <SnippetItem
+      filter={filter}
+      key={`${className}snipmanager`}
+      removeSnip={removeSnip}
+      selectedSnippets={selectedSnippets}
+      setSelectedSnippets={setSelectedSnippets}
+      snippetName={className}
+      snippetValue={rest}
+      updatePreview={updatePreview}
+    />
+  )
+
+  const allElementTypes = [
+    'all',
+    ...new Set(
+      settings.snippetsManager.snippets.map(v => v.elementType).reverse(),
+    ),
+  ]
+
+  const mappedSnippets = useMemo(
+    () => settings.snippetsManager.snippets.map(mapSnippets).reverse(),
+    [
+      selectedCtx,
+      mapSnippets,
+      settings.snippetsManager.snippets,
+      filter,
+      selectedSnippets,
+    ],
+  )
+
+  const handleAddAllSelected = e => {
+    e.stopPropagation()
+    selectedSnippets.forEach(snippet => {
+      selectedCtx.node.classList.add(`aid-snip-${snippet}`)
+    })
+    updatePreview(true)
+  }
+
+  const handleRemoveAllSelected = () => {
+    selectedSnippets.forEach(snippet => {
+      selectedCtx.node.classList.remove(`aid-snip-${snippet}`)
+    })
+    updatePreview(true)
+  }
+
+  const handleDeleteAllSelected = () => {
+    selectedSnippets.forEach(snippet => {
+      removeSnip(snippet)
+    })
+    setSelectedSnippets([])
+    updatePreview(true)
+  }
+
+  const tabs = {
+    snippets: (
+      <>
+        <TypesList onClick={e => e.stopPropagation()}>
+          {allElementTypes.map(type => (
+            <SnippetsFilterButton
+              key={type}
+              onClick={e => {
+                e.stopPropagation()
+                setFilter(type)
+                setSelectedSnippets([])
+              }}
+              style={{
+                borderBottom: `2px solid ${
+                  filter === type ? 'var(--color-blue)' : '#fff0'
+                }`,
+              }}
+            >
+              {htmlTagNames[type] ? htmlTagNames[type] : capitalize(type)}
+            </SnippetsFilterButton>
+          ))}
+        </TypesList>
+
+        <Group style={{ position: 'relative', overflowY: 'scroll' }}>
+          {selectedSnippets.length > 1 && (
+            <SnippetOptions>
+              {!nodeIsHtmlSrc && (
+                <>
+                  <PlusOutlined
+                    onClick={handleAddAllSelected}
+                    title="Add selected snippets"
+                  />
+                  <MinusOutlined
+                    onClick={handleRemoveAllSelected}
+                    title="Remove selected snippets"
+                  />
+                </>
+              )}
+              <DeleteOutlined
+                onClick={handleDeleteAllSelected}
+                title="Remove selected snippets (from document)"
+              />
+            </SnippetOptions>
+          )}
+          <ListContainer>{mappedSnippets}</ListContainer>
+        </Group>
+      </>
+    ),
+    images: (
+      <Group style={{ position: 'relative', overflowY: 'scroll' }}>
+        <ImagesTabContent
+          getImageUrl={getImageUrl}
+          imagesData={imagesData.getGeneratedImages}
+          updatePreview={updatePreview}
+        />
+      </Group>
+    ),
+    templates: (
+      <TemplateEditor
+        extensions={[cssLang()]}
+        onChange={content => {
+          setCss(content)
+          updatePreview(true)
+        }}
+        value={css}
+      />
+    ),
+  }
+
+  return (
+    <Root
+      alignment={width !== '100%' && alignment}
+      onClick={() => setSelectedSnippets([])}
+      style={{ [alignment]: 0, width }}
+    >
+      <Heading>
+        <span style={{ width: '100%' }}>
+          {keys(tabs).map(tab => (
+            <MainTab $tabkey={tab} key={tab} onClick={() => setTab(tab)}>
+              <h3>{tab.toUpperCase()}</h3>
+            </MainTab>
+          ))}
+        </span>
+        <FullscreenOutlined
+          onClick={() => setWidth(width === '50%' ? '100%' : '50%')}
+          style={{ color: '#fff' }}
+        />
+      </Heading>
+      {tabs[currentTab]}
+    </Root>
   )
 }
 

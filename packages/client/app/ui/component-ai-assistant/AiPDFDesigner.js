@@ -6,7 +6,7 @@ import styled, { keyframes } from 'styled-components'
 import { DeleteOutlined, PrinterOutlined } from '@ant-design/icons'
 
 import { takeRight } from 'lodash'
-import { useLazyQuery, useMutation } from '@apollo/client'
+import { useApolloClient, useLazyQuery, useMutation } from '@apollo/client'
 import Editor from './components/Editor'
 import PromptsInput from './PromptsInput'
 import {
@@ -18,7 +18,7 @@ import {
   getScrollPercent,
   addElement,
   finishReasons,
-  systemGuidelinesV2,
+  AiDesignerSystem,
   snippetsToCssText,
   callOn,
   SnippetIcon,
@@ -30,7 +30,12 @@ import ChatBubble from './ChatBubble'
 import ChatHistory from './ChatHistory'
 import SettingsMenu from './components/SettingsMenu'
 import { SnippetsManager } from './components/SnippetsManager'
-import { CALL_DALL_E, CALL_OPEN_AI } from './queries/openAI'
+import {
+  CALL_DALL_E,
+  CALL_OPEN_AI,
+  GET_IMAGES_URL,
+  GET_IMAGE_URL,
+} from './queries/openAI'
 import { GET_SETTINGS, UPDATE_SETTINGS } from './queries/settings'
 // #endregion IMPORTS ----------------------------------------------------------------
 
@@ -353,15 +358,21 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
   // #endregion REACT Hooks ----------------------------------------------------------------
 
   // #region GQL Hooks ----------------------------------------------------------------
+
+  const client = useApolloClient()
+
   const [getSettings] = useLazyQuery(GET_SETTINGS)
 
   const [updateSettings] = useMutation(UPDATE_SETTINGS)
 
-  const [callDalle, { loading: dalleLoading }] = useLazyQuery(CALL_DALL_E, {
-    // onCompleted: ({ generateImages }) => {
-    //   console.log(generateImages)
-    // },
-  })
+  const [getGeneratedImages, { data: imageUrls }] = useLazyQuery(
+    GET_IMAGES_URL,
+    {
+      variables: { size: 'small' },
+    },
+  )
+
+  const [callDalle, { loading: dalleLoading }] = useLazyQuery(CALL_DALL_E, {})
 
   const [callOpenAi, { loading, error }] = useLazyQuery(CALL_OPEN_AI, {
     onCompleted: async ({ openAi }) => {
@@ -405,17 +416,19 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
             })
 
           if (callDallE) {
-            const {
-              data: { generateImages },
-            } = await callDalle({
+            await callDalle({
               variables: { input: callDallE },
-            })
-
-            addElement(selectedNode, {
-              html: `<img class="aid-snip-img-default" src="${generateImages}" />`,
+            }).then(({ data: { generateImages } }) => {
+              addElement(selectedNode, {
+                html: `<img class="aid-snip-img-default" src="${generateImages.s3url}" data-imgkey="${generateImages.imageKey}" />`,
+              })
+              client.refetchQueries({
+                include: [GET_IMAGES_URL],
+              })
             })
           }
-          /* #tibetan */
+
+          // #tibetan */
           // addTibetan &&
           //   (ctxIsHtmlSrc
           //     ? htmlSrc.querySelectorAll('.tibetan').forEach(
@@ -434,7 +447,7 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
           //           selectedNode.textContent,
           //         )}</p>`,
           //       }))
-          /* #tibetan */
+          // #tibetan */
 
           content && (selectedCtx.node.innerHTML = content)
           feedback && setFeedback(feedback)
@@ -461,19 +474,22 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
     },
   })
 
+  const [getImageUrl] = useLazyQuery(GET_IMAGE_URL)
+
   // #endregion GQL Hooks ----------------------------------------------------------------
 
   // #region EFFECTS -----------------------------------------------------------------------
   useEffect(() => {
-    window.addEventListener('keydown', keyShortcuts)
+    window.addEventListener('keydown', handleKeyboard)
 
     return () => {
-      window.removeEventListener('keydown', keyShortcuts)
+      window.removeEventListener('keydown', handleKeyboard)
     }
   }, [passedSettings])
 
   useEffect(() => {
     showPreview && livePreview && updatePreview()
+    if (css) styleSheetRef.current.textContent = css
   }, [htmlSrc, css, passedContent])
 
   useEffect(() => {
@@ -496,7 +512,7 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
   }, [error])
   useEffect(() => {
     const { Icons, ...restSettings } = settings
-
+    getGeneratedImages()
     settings &&
       updateSettings({
         variables: {
@@ -504,19 +520,19 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
         },
       }).then(() => getSettings())
   }, [])
+
   // #endregion EFFECTS -----------------------------------------------------------------------
 
   // #region HANDLERS & HELPERS ----------------------------------------------------------------
 
-  const keyShortcuts = e => {
+  const handleKeyboard = e => {
     const { key, ctrlKey } = e
-    callOn(key, {
+
+    const ctrlKeyHandlers = {
       m: () => {
-        if (!ctrlKey) return
         setShowSnippetsWindow(prev => !prev)
       },
       e: () => {
-        if (!ctrlKey) return
         e.preventDefault()
         setSettings(prev => ({
           ...prev,
@@ -527,15 +543,18 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
         }))
       },
       s: () => {
-        if (!ctrlKey) return
         e.preventDefault()
         saveSession()
       },
+    }
+
+    callOn(key, {
       Escape: ev => {
         if (!showSnippetsWindow) return
         ev.preventDefault()
         setShowSnippetsWindow(false)
       },
+      ...(ctrlKey ? ctrlKeyHandlers : {}),
     })
   }
 
@@ -550,6 +569,11 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
     if (loading || userPrompt?.length < 2 || !selectedCtx?.node) return
     e?.preventDefault()
 
+    const input = {
+      text: [userPrompt],
+      ...(userImages?.base64Img ? { image_url: [userImages.base64Img] } : {}),
+    }
+
     const systemPayload = {
       ctx: selectedCtx ?? getCtxBy('node', htmlSrc),
       sheet: styleSheetRef?.current?.textContent,
@@ -562,11 +586,8 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
     setFeedback('Just give me a few seconds')
     callOpenAi({
       variables: {
-        input: {
-          text: [userPrompt],
-          ...(userImages?.base64Img ? { image_url: [userImages.base64Img] } : {}),
-        },
-        system: systemGuidelinesV2(systemPayload),
+        input,
+        system: AiDesignerSystem(systemPayload),
         history: takeRight(selectedCtx.history, settings.chat.historyMax) || [],
       },
     })
@@ -594,6 +615,9 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
     updateCtxNodes()
     updateSelectionBoxPosition()
   }
+
+  const updateImageUrl = async (imagekey, cb) =>
+    getImageUrl({ variables: { imagekey } }).then(cb)
 
   const scrollToSelectedNode = () => {
     selectedCtx?.node &&
@@ -672,6 +696,8 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
       <WindowsContainer>
         {showSnippetsWindow && (
           <SnippetsManager
+            getImageUrl={updateImageUrl}
+            imagesData={imageUrls}
             setShow={setShowSnippetsWindow}
             updatePreview={updatePreview}
           />
@@ -714,6 +740,7 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
             ref={editorContainerRef}
           >
             <Editor
+              getImageUrl={updateImageUrl}
               stylesFromSource={initialPagedJSCSS}
               updatePreview={updatePreview}
             />

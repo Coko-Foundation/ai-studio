@@ -1,4 +1,4 @@
-import { getSnippetsBy } from './helpers'
+import { getSnippetsByNode } from './helpers'
 
 // IDEA:This could be used to limit the selectable nodes
 export const htmlTagNames = {
@@ -398,7 +398,7 @@ const CSS_SHAPE = `Only if user requested a change on the css: A well formed val
     - With this guides in mind you will always return a well formed valid CSS string including line breaks and indentation
 `
 
-const CONTENT_SHAPE = `Only in case that user request a change, improvement or replacement that requires to modify element's html content: 
+const CONTENT_SHAPE = `Only in case that user request a change, improvement or replacement that requires to modify element's inner html content: 
 - A string with the html of the element in context with the modifications user requested
 - In some cases, you must resolve the user request creating new elements, eg: if user request: "paint [x] word/s into a yellow background" you must wrap those words in a span and add or modify a snippet to include the nested declaration for the new span/s styles.
 - NEVER remove/add elements or text parts from the original text/html unless 'user' requested to do that.
@@ -476,7 +476,6 @@ font-family property values can never be with quotes, eg: don't use 'sans-serif'
 const JSON_FORMAT = (
   providedText,
   isSingleElement,
-  hasNoTextContent,
   ctx,
   markedSnippet,
   snippets,
@@ -489,14 +488,14 @@ const JSON_FORMAT = (
   }
   ${
     isSingleElement
-      ? `"callDallE": - If 'user' ask you to create a image it must be the description of the image to give to dall-e, otherwise omit this property.`
+      ? `"callDallE": - If 'user' requests to create a image, it must be the description of the image to give to dall-e, otherwise omit this property.`
       : '' /*
     (isSingleElement && ctx.node.classList.contains('tibetan')) ||
     (!isSingleElement &&
       `addTibetan: - if 'user' asks to add a phonetic english translation addition must be true, otherwise omit this property,
 `) */
   }
-${providedText || hasNoTextContent ? `\n"content": ${CONTENT_SHAPE},` : ''}
+${providedText ? `\n"content": ${CONTENT_SHAPE},` : ''}
 "feedback": ${FEEDBACK_SHAPE(providedText, isSingleElement)},
 }
 `
@@ -522,7 +521,7 @@ ${
 VERY IMPORTANT: Ensure that your response is ALWAYS the expected valid JSON, never text, if you have something to say it must be on the feedback from the JSON object.
 `
 
-export const systemGuidelinesV2 = ({
+export const AiDesignerSystem = ({
   ctx,
   sheet,
   selectors,
@@ -539,7 +538,7 @@ export const systemGuidelinesV2 = ({
 
 ${CONTEXT(
   sheet,
-  getSnippetsBy(ctx.node, snippets),
+  getSnippetsByNode(ctx.node, snippets),
   providedText,
   isSingleElement,
 )}
@@ -549,14 +548,7 @@ ${
     ? `${CSS_LIMITS}\n${SELECTOR_SHAPE({ ...ctx, selectors })}`
     : ''
 }
-${JSON_FORMAT(
-  providedText,
-  isSingleElement,
-  ctx.node.textContent === '',
-  ctx,
-  markedSnippet,
-  snippets,
-)}
+${JSON_FORMAT(providedText, isSingleElement, ctx, markedSnippet, snippets)}
 
 ${IMPORTANT_NOTES(isSingleElement)}
 `
