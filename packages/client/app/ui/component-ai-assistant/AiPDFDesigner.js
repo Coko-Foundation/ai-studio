@@ -29,7 +29,7 @@ import { CssAssistantContext } from './hooks/CssAssistantContext'
 import ChatBubble from './ChatBubble'
 import ChatHistory from './ChatHistory'
 import SettingsMenu from './components/SettingsMenu'
-import { SnippetsManager } from './components/SnippetsManager'
+import { Manage } from './components/Management'
 import {
   CALL_DALL_E,
   CALL_OPEN_AI,
@@ -172,6 +172,7 @@ const Root = styled.div`
 const EditorContainer = styled.div`
   background: whitesmoke;
   display: flex;
+  justify-content: ${p => (!p.$alignX ? 'center' : 'flex-start')};
   filter: ${p => (p.$loading ? 'blur(2px)' : '')};
   height: calc(100vh - 70px);
   overflow: auto;
@@ -368,7 +369,7 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
   const [getGeneratedImages, { data: imageUrls }] = useLazyQuery(
     GET_IMAGES_URL,
     {
-      variables: { size: 'small' },
+      variables: { size: 'medium' },
     },
   )
 
@@ -479,13 +480,13 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
   // #endregion GQL Hooks ----------------------------------------------------------------
 
   // #region EFFECTS -----------------------------------------------------------------------
-  useEffect(() => {
-    window.addEventListener('keydown', handleKeyboard)
+  // useEffect(() => {
+  //   window.addEventListener('keydown', handleKeyboard)
 
-    return () => {
-      window.removeEventListener('keydown', handleKeyboard)
-    }
-  }, [passedSettings])
+  //   return () => {
+  //     window.removeEventListener('keydown', handleKeyboard)
+  //   }
+  // }, [passedSettings])
 
   useEffect(() => {
     showPreview && livePreview && updatePreview()
@@ -545,6 +546,12 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
       s: () => {
         e.preventDefault()
         saveSession()
+      },
+      z: () => {
+        onHistory.apply('undo')
+      },
+      y: () => {
+        onHistory.apply('redo')
       },
     }
 
@@ -629,7 +636,7 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
 
   // #region COMPONENT -------------------------------------------------------------------------
   return (
-    <Root>
+    <Root onKeyDown={handleKeyboard}>
       {settings?.snippetsManager?.snippets && (
         <style id="aid-snippets">
           {snippetsToCssText(settings.snippetsManager.snippets)}
@@ -695,7 +702,7 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
       />
       <WindowsContainer>
         {showSnippetsWindow && (
-          <SnippetsManager
+          <Manage
             getImageUrl={updateImageUrl}
             imagesData={imageUrls}
             setShow={setShowSnippetsWindow}
@@ -735,6 +742,7 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
             <span>{loading ? 'Processing...' : 'Generating image'}</span>
           </OverlayAnimated>
           <EditorContainer
+            $alignX={!showPreview && showSnippetsWindow}
             $loading={loading}
             onScroll={handleScroll}
             ref={editorContainerRef}

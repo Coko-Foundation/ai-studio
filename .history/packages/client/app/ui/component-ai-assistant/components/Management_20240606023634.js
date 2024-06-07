@@ -214,7 +214,6 @@ const MainTab = styled(ButtonBase)`
   align-items: center;
   background-color: ${p => tabsColors[p.$tabkey]};
   justify-content: center;
-  box-shadow: inset 0 0 5px #0002;
   padding: 10px;
   min-width: 20%;
 
@@ -223,7 +222,7 @@ const MainTab = styled(ButtonBase)`
     font-size: 14px;
     line-height: 1;
     margin: 0;
-    text-shadow: 0 0 2px #000;
+    text-shadow: 0 0 1px #000;
   }
 `
 
@@ -314,13 +313,18 @@ const ImageItem = styled.li`
     position: absolute;
     padding: 5px 8px;
     margin: 3px;
-    gap: 3px;
+    gap: 5px;
+    right: 0;
     background-color: #fffb;
     border-radius: 10px;
     box-shadow: 0 0 3px #0007;
-    opacity: 0;
+    opacity: 0.7;
     pointer-events: none;
     transition: all 0.4s;
+
+    svg {
+      color: var(--color-blue);
+    }
   }
 
   &:hover {
@@ -378,7 +382,7 @@ const SnippetItem = ({
     e.stopPropagation()
     !nodeIsHtmlSrc &&
       snippetName &&
-      selectedCtx.node.classList.toggle(`aid-snip-${snippetName}`)
+      selectedCtx?.node.classList.toggle(`aid-snip-${snippetName}`)
     isAdded && isMarked
       ? setMarkedSnippet('')
       : !nodeHasMarkedSnip && setMarkedSnippet('')
@@ -488,7 +492,7 @@ const SnippetItem = ({
 }
 
 const ImagesTabContent = ({ imagesData, getImageUrl, updatePreview }) => {
-  const { selectedCtx, htmlSrc, setUserImages } =
+  const { selectedCtx, htmlSrc, setUserImages, promptRef, onHistory } =
     useContext(CssAssistantContext)
 
   const ctxIsHtmlSrc = selectedCtx?.node === htmlSrc
@@ -507,13 +511,15 @@ const ImagesTabContent = ({ imagesData, getImageUrl, updatePreview }) => {
   const switchImages = async key => {
     const src = await handleImgElementSelection({
       getImageUrl,
-      imageKey: key.replace('_small.png', '_full.png'),
+      imageKey: key.replace('_medium.png', '_full.png'),
     })
 
-    selectedCtx.node.setAttribute('src', src)
-    selectedCtx.node.setAttribute(
+    onHistory.addRegistry('undo')
+
+    selectedCtx?.node.setAttribute('src', src)
+    selectedCtx?.node.setAttribute(
       'data-imgkey',
-      key.replace('_small.png', '_full.png'),
+      key.replace('_medium.png', '_full.png'),
     )
     updatePreview(true)
   }
@@ -521,13 +527,15 @@ const ImagesTabContent = ({ imagesData, getImageUrl, updatePreview }) => {
   const addImage = async (position, key) => {
     const src = await handleImgElementSelection({
       getImageUrl,
-      imageKey: key.replace('_small.png', '_full.png'),
+      imageKey: key.replace('_medium.png', '_full.png'),
     })
 
-    addElement(selectedCtx.node, {
+    onHistory.addRegistry('undo')
+
+    addElement(selectedCtx?.node, {
       position,
       html: `<img src="${src}" alt="dall-e generated img" data-imgkey="${key.replace(
-        '_small.png',
+        '_medium.png',
         '_full.png',
       )}" class="aid-snip-img-default"/>`,
     })
@@ -541,6 +549,7 @@ const ImagesTabContent = ({ imagesData, getImageUrl, updatePreview }) => {
       getImageUrl,
       imageKey: key,
     })
+    promptRef?.current.focus()
   }
 
   const imageItem = ({ url, key, modified }, i) => (
@@ -555,7 +564,7 @@ const ImagesTabContent = ({ imagesData, getImageUrl, updatePreview }) => {
         />
         {!ctxIsHtmlSrc && (
           <>
-            {selectedCtx.node.localName === 'img' && (
+            {selectedCtx?.node.localName === 'img' && (
               <SwitcherFilled
                 onClick={async () => switchImages(key)}
                 title="Replace selected image"
@@ -563,11 +572,15 @@ const ImagesTabContent = ({ imagesData, getImageUrl, updatePreview }) => {
             )}
             <UpCircleFilled
               onClick={async () => addImage('beforebegin', key)}
-              title="Insert before selected element"
+              title={`Insert before the selected ${htmlTagNames[
+                selectedCtx?.node.localName
+              ].toLowerCase()}`}
             />
             <DownCircleFilled
               onClick={async () => addImage('afterend', key)}
-              title="Insert after selected element"
+              title={`Insert after the selected ${htmlTagNames[
+                selectedCtx?.node.localName
+              ].toLowerCase()}`}
             />
           </>
         )}
@@ -589,7 +602,7 @@ const ImagesTabContent = ({ imagesData, getImageUrl, updatePreview }) => {
 }
 
 // eslint-disable-next-line react/prop-types
-export const SnippetsManager = ({
+export const Manage = ({
   updatePreview,
   alignment = 'right',
   imagesData,
@@ -659,14 +672,14 @@ export const SnippetsManager = ({
   const handleAddAllSelected = e => {
     e.stopPropagation()
     selectedSnippets.forEach(snippet => {
-      selectedCtx.node.classList.add(`aid-snip-${snippet}`)
+      selectedCtx?.node.classList.add(`aid-snip-${snippet}`)
     })
     updatePreview(true)
   }
 
   const handleRemoveAllSelected = () => {
     selectedSnippets.forEach(snippet => {
-      selectedCtx.node.classList.remove(`aid-snip-${snippet}`)
+      selectedCtx?.node.classList.remove(`aid-snip-${snippet}`)
     })
     updatePreview(true)
   }
@@ -772,4 +785,4 @@ export const SnippetsManager = ({
   )
 }
 
-export default SnippetsManager
+export default Manage

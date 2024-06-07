@@ -89,7 +89,6 @@ const PromptsInput = ({ disabled, className, loading, onSend, ...rest }) => {
     setUserPrompt,
     setUserImages,
     promptRef,
-    onHistory,
     settings: {
       Icons: { SendIcon },
     },
@@ -137,12 +136,6 @@ const PromptsInput = ({ disabled, className, loading, onSend, ...rest }) => {
         history.current.prompts.active = true
       },
       ArrowUp: () => {},
-      z: () => {
-        e.ctrlKey && onHistory.apply('undo')
-      },
-      y: () => {
-        e.ctrlKey && onHistory.apply('redo')
-      },
       default: () =>
         history.current.prompts.active &&
         (history.current.prompts.active = false),

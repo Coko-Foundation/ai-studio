@@ -107,7 +107,7 @@ const generateImages = async ({ input, format = 'b64_json' }) => {
   }
 }
 
-const embeddings = async (input, retries = 3, delay = 5000) => {
+const generateEmbeddings = async (input, retries = 3, delay = 5000) => {
   const tokens = getTokens({
     input: [input],
   })
@@ -175,7 +175,7 @@ const getImageStreamFromURL = async url => {
 const ragSearch = async (input, embeddingOptions, history) => {
   logger.info(`\x1b[32mGenerating RAG query`)
 
-  const resultedEmbeddingData = await embeddings(input.text.join('\n'))
+  const resultedEmbeddingData = await generateEmbeddings(input.text.join('\n'))
   const { data } = JSON.parse(resultedEmbeddingData)
   const { embedding } = data[0]
 
@@ -202,7 +202,7 @@ const ragSearch = async (input, embeddingOptions, history) => {
 
 module.exports = {
   openAi,
-  embeddings,
+  generateEmbeddings,
   generateImages,
   ragSearch,
   getImageStreamFromURL,

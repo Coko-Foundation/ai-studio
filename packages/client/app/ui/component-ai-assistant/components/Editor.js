@@ -17,6 +17,7 @@ const EditorWrapper = styled.div`
   min-height: 100%;
   padding: 80px;
   width: 100%;
+  max-width: 800px;
 `
 
 const StyledEditor = styled.div`
