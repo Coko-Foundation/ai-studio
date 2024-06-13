@@ -2,10 +2,11 @@
 const { post, get } = require('axios')
 const { logger } = require('@coko/server')
 const stream = require('stream')
-const { callOn } = require('../utilities/utils')
-const { getTokens, systemMessageRAG } = require('../api/helpers')
+const { getTokens, systemPrompt, userPrompt } = require('../api/helpers')
 const { Embedding } = require('../models')
 const { getFileContents } = require('./document.controller')
+
+const { stringify } = JSON
 
 const { OPENAI_API_KEY } = process.env
 const COMPLETIONS_ENDPOINT = 'https://api.openai.com/v1/chat/completions'
@@ -22,38 +23,29 @@ const HEADERS = {
   },
 }
 
-const userMessages = (msgs = {}) => ({
-  role: 'user',
-  content: Object.entries(msgs).flatMap(([type, inputSrc]) =>
-    inputSrc.map(input =>
-      callOn(type, {
-        text: () => ({ type, [type]: input }),
-        image_url: () => ({ type, [type]: { url: input } }),
-        default: () => input,
-      }),
-    ),
-  ),
-})
-
 const systemMessage = content => ({ role: 'system', content })
 
 const openAi = async ({
   input,
   history = [],
   format = 'json_object',
-  system,
+  system: passedSystem = { text: `You're a helpful assistant` },
 }) => {
   try {
     if (!OPENAI_API_KEY) {
       throw new Error('Missing access key')
     }
 
+    const system = systemMessage(systemPrompt(passedSystem))
+
+    const messages = [system, ...history, userPrompt(input)]
+
     const ctxWindow = getTokens({
       input: [
         input.text.join('\n'),
         input?.image_src?.join('\n') || '',
         ...history.map(rec => rec.content),
-        system,
+        system.content,
       ],
       model: 'gpt-4',
     })
@@ -63,8 +55,6 @@ const openAi = async ({
         ctxWindow < 30000 ? '2' : '1'
       }m`}${ctxWindow} `,
     )
-
-    const messages = [systemMessage(system), ...history, userMessages(input)]
 
     const payload = {
       model: GPT_MODEL,
@@ -76,7 +66,7 @@ const openAi = async ({
 
     const response = await post(COMPLETIONS_ENDPOINT, payload, HEADERS)
 
-    return JSON.stringify(response.data.choices[0])
+    return stringify(response.data.choices[0])
   } catch (e) {
     console.error('openAi:', e)
     throw new Error(e)
@@ -148,7 +138,7 @@ const generateEmbeddings = async (input, retries = 3, delay = 5000) => {
       }
     }
 
-    return JSON.stringify(response.data)
+    return stringify(response.data)
   } catch (e) {
     console.error('openAi:', e)
     throw new Error(e)
@@ -172,7 +162,12 @@ const getImageStreamFromURL = async url => {
   }
 }
 
-const ragSearch = async (input, embeddingOptions, history) => {
+const ragSearch = async ({
+  input,
+  history,
+  embeddingOptions = {},
+  system: passedSystem,
+}) => {
   logger.info(`\x1b[32mGenerating RAG query`)
 
   const resultedEmbeddingData = await generateEmbeddings(input.text.join('\n'))
@@ -188,13 +183,13 @@ const ragSearch = async (input, embeddingOptions, history) => {
     embeddingsFound.map(m => getFileContents(m.storedObjectKey)),
   )
 
-  const system = systemMessageRAG(embeddingsContent)
+  const system = { ...passedSystem, context: embeddingsContent }
 
   const queryOpenAi = await openAi({
     input,
     history,
     system,
-    format: 'text',
+    format: system.response.type,
   })
 
   return queryOpenAi

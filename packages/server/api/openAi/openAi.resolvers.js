@@ -12,11 +12,8 @@ const openAiResolver = async (_, { input, history, format, system }) => {
   return openAi({ input, history, format, system })
 }
 
-const ragSearchResolver = async (
-  _,
-  { input, history, embeddingOptions = {} },
-) => {
-  return ragSearch(input, embeddingOptions, history)
+const ragSearchResolver = async (_, vars) => {
+  return ragSearch(vars)
 }
 
 const generateImagesResolver = async (_, { input, format }) => {

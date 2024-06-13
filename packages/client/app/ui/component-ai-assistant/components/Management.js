@@ -417,78 +417,77 @@ const SnippetItem = ({
     )
   }
 
-  return (
-    (snippetValue.elementType === filter || filter === 'all' || !filter) && (
-      <ListItem
-        $active={!isMarked && isAdded}
-        $marked={isMarked}
-        $selected={selectedSnippets.includes(snippetName)}
-        key={`${snippetName}-sn`}
-        onClick={handleToggleSelectSnippet}
-      >
-        <span>
-          <h4>{capitalize(snippetName.replaceAll('-', ' '))}</h4>
-          <span
-            style={{
-              alignItems: 'center',
-              gap: '6px',
-              height: 'fit-content',
-              paddingRight: '8px',
-            }}
-          >
-            {isAdded && isMarked && <small>editing</small>}
-            {isMarked && (
-              <CodeOutlined
-                onClick={handleCode}
-                title={`${showCss ? 'Hide' : 'Show'} CSS editor`}
-              />
-            )}
-            {isAdded && (
-              <EditOutlined
-                onClick={handleEdit}
-                title={`Edit snippet via prompt: \nYou can update the styles, description\n name of the snippet and/or create a copy.\n Only one snippet can be edited at a time.\n`}
-              />
-            )}
-            <DeleteOutlined
-              onClick={handleDelete}
-              style={{ marginRight: '8px' }}
-              title="Remove snippet(from document)"
-            />
-            {selectedCtx?.node !== htmlSrc && (
-              <Toggle
-                checked={containsClass}
-                handleChange={handleToggleSnippet}
-                style={{ margin: 0 }}
-                title="Add snippet"
-              />
-            )}
-          </span>
-        </span>
-        <span style={{ flexDirection: 'column' }}>
-          <span>
-            <small>Description:</small>
-            <p style={{ padding: '0 0.5rem' }}>{`${capitalize(
-              snippetValue.description,
-            )}`}</p>
-          </span>
-          {isMarked && showCss && (
-            <CssEditor
-              extensions={[cssLang()]}
-              onChange={content => {
-                updateSnippetBody(snippetName, content)
-                updatePreview(true)
-              }}
-              value={snippetValue.classBody}
+  return (snippetValue.elementType === filter || filter === 'all' || !filter) &&
+    snippetName ? (
+    <ListItem
+      $active={!isMarked && isAdded}
+      $marked={isMarked}
+      $selected={selectedSnippets.includes(snippetName)}
+      key={`${snippetName}-sn`}
+      onClick={handleToggleSelectSnippet}
+    >
+      <span>
+        <h4>{capitalize(snippetName.replaceAll('-', ' '))}</h4>
+        <span
+          style={{
+            alignItems: 'center',
+            gap: '6px',
+            height: 'fit-content',
+            paddingRight: '8px',
+          }}
+        >
+          {isAdded && isMarked && <small>editing</small>}
+          {isMarked && (
+            <CodeOutlined
+              onClick={handleCode}
+              title={`${showCss ? 'Hide' : 'Show'} CSS editor`}
             />
           )}
-          <strong>
-            {htmlTagNames[snippetValue.elementType] ||
-              capitalize(snippetValue.elementType)}
-          </strong>
+          {isAdded && (
+            <EditOutlined
+              onClick={handleEdit}
+              title={`Edit snippet via prompt: \nYou can update the styles, description\n name of the snippet and/or create a copy.\n Only one snippet can be edited at a time.\n`}
+            />
+          )}
+          <DeleteOutlined
+            onClick={handleDelete}
+            style={{ marginRight: '8px' }}
+            title="Remove snippet(from document)"
+          />
+          {selectedCtx?.node !== htmlSrc && (
+            <Toggle
+              checked={containsClass}
+              handleChange={handleToggleSnippet}
+              style={{ margin: 0 }}
+              title="Add snippet"
+            />
+          )}
         </span>
-      </ListItem>
-    )
-  )
+      </span>
+      <span style={{ flexDirection: 'column' }}>
+        <span>
+          <small>Description:</small>
+          <p style={{ padding: '0 0.5rem' }}>{`${capitalize(
+            snippetValue.description,
+          )}`}</p>
+        </span>
+        {isMarked && showCss && (
+          <CssEditor
+            extensions={[cssLang()]}
+            onChange={content => {
+              updateSnippetBody(snippetName, content)
+              updatePreview(true)
+            }}
+            value={snippetValue.classBody}
+          />
+        )}
+        <strong>
+          {htmlTagNames[snippetValue.elementType] ||
+            capitalize(snippetValue.elementType)}
+        </strong>
+      </span>
+    </ListItem>
+  ) : null
 }
 
 const ImagesTabContent = ({ imagesData, getImageUrl, updatePreview }) => {

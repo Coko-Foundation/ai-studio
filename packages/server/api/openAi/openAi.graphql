@@ -26,18 +26,33 @@ type ImageData {
   modified: String
 }
 
+input SystemResponse {
+  type: String
+  shape: String
+}
+
+input SystemMessage {
+  text: String
+  role: String
+  task: String
+  context: String
+  response: SystemResponse
+  notes: [String]
+}
+
 extend type Query {
   openAi(
     input: UserMessage!
     history: [OpenAiMessage]
     format: String
-    system: String
+    system: SystemMessage
   ): String!
 
   ragSearch(
     input: UserMessage!
     history: [OpenAiMessage]
     embeddingOptions: EmbeddingOptions
+    system: SystemMessage
   ): String!
 
   generateImages(input: String!, format: String): DallEImage!

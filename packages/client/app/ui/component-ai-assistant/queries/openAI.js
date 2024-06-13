@@ -4,7 +4,7 @@ export const CALL_OPEN_AI = gql`
   query OpenAi(
     $input: UserMessage!
     $history: [OpenAiMessage]
-    $system: String
+    $system: SystemMessage
     $format: String
   ) {
     openAi(input: $input, history: $history, format: $format, system: $system)
@@ -16,11 +16,13 @@ export const RAG_SEARCH_QUERY = gql`
     $input: UserMessage!
     $history: [OpenAiMessage]
     $embeddingOptions: EmbeddingOptions
+    $system: SystemMessage
   ) {
     ragSearch(
       input: $input
       history: $history
       embeddingOptions: $embeddingOptions
+      system: $system
     )
   }
 `

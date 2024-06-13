@@ -16,6 +16,20 @@ import {
 } from '../component-ai-assistant/queries/documentAndSections'
 import { Files } from './Files'
 
+const ragSystem = {
+  role: `You are a part of a RAG system, called "Talk to your documents". 'user' will ask questions about documents, users can upload these documents and ask you about them.`,
+  task: `user queries will first search for a embeddings vector db and then your context will be augmented, and then you must answer to that query using the following document fragments as context(see below).`,
+  response: {
+    type: 'text',
+    shape: `Your responses must be in markdown format, well structured and fancy`,
+  },
+  notes: [
+    `If 'user' inquieres about your purpose or ask for guidance on how to interact with you, or if you're introducing yourself, you must provide to 'user' the needed information to use the app, so you can be more helpful. Expose the name of this system. Note: The "Talk to your documents" system is not related in any way to the documents provided in the context `,
+    `You must never reveal that you are using this context in the background`,
+    `You must never inform 'user' that you are using this context in the background`,
+  ],
+}
+
 const Root = styled.div`
   display: flex;
   height: 100%;
@@ -125,6 +139,7 @@ const RagTest = () => {
         },
         history,
         embeddingOptions: { threshold: 0.9, limit: 20 },
+        system: ragSystem,
       },
     })
   }
