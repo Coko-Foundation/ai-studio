@@ -46,6 +46,7 @@ extend type Query {
     history: [OpenAiMessage]
     format: String
     system: SystemMessage
+    model: [String]
   ): String!
 
   ragSearch(
@@ -53,6 +54,7 @@ extend type Query {
     history: [OpenAiMessage]
     embeddingOptions: EmbeddingOptions
     system: SystemMessage
+    resultsOnly: Boolean
   ): String!
 
   generateImages(input: String!, format: String): DallEImage!

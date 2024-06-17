@@ -216,7 +216,7 @@ export const safeId = (prefix, existingIds) => {
 export const toSnake = key =>
   key
     .split(/(?=[A-Z])/)
-    .map(word => word.toLowerCase())
+    .map(word => word?.toLowerCase())
     .join('-')
 
 export const getScrollPercent = node =>

@@ -114,7 +114,14 @@ export const htmlTagNames = {
   video: 'Video',
   wbr: 'Word Break Opportunity',
 }
-
+export const ModelsList = {
+  openAi: [{ label: 'GPT-4o', model: 'gpt-4o' }],
+  mistral: [
+    { label: 'Mistral small', model: 'mistral-small-latest' },
+    { label: 'Mistral large', model: 'mistral-large-latest' },
+    { label: 'Mistral 8x22b', model: 'open-mixtral-8x22b' },
+  ],
+}
 export const cssTemplate1 = /* css */ `
 @page {
   @bottom-center {
@@ -450,6 +457,12 @@ this string can contain:
   }
 - If 'user' requested image generation (callDallE), always provide feedback providing info about the image that will be generated.
 
+- Allways provide feedback here about the changes made and/or images generated${
+    providedText
+      ? '.'
+      : '. Inform user that his image has been generated succesfully and that he can access to it through the images manager'
+  }.
+
 - If none of the above you must ask user to improve his prompt in order to help you to style or modify his article.
 
 - Ensure the text is a well formed and fancy markdown string, add emojis and diferent types of text: headings, strongs, etc.`
@@ -465,7 +478,7 @@ const notes = [
     - It needs to be as detailed as possible, style all selectors in context, change colors, fonts, margins, padding, footers and any other pagedjs and css styles to achieve the most similar appearence (add as much details as possible).
 `,
   `Always consider the previous prompts tasks completed successfully unless 'user' says the oposite.`,
-  `VERY IMPORTANT: Ensure that your response is ALWAYS the expected valid JSON, never text, if you have something to say it must be on the feedback from the JSON object.
+  `VERY IMPORTANT: Ensure that your response is ALWAYS the expected valid JSON with the escaped quotes and well formatted to be parsed. Never respond with text, if you have something to say it must be on the feedback from the JSON object.
 `,
 ]
 
@@ -527,18 +540,19 @@ export const AiDesignerSystem = ({
 
   const { role, task } = isSE ? taskAndRoleDefsSE(ctx.tagName) : taskAndRoleDefs
 
-  const shape = isSE
-    ? {
-        snippet: snippetShape(ctx, markedSnippet, snippets),
-        insertHtml: insertHtmlShape,
-        callDallE: callDallEDescription,
-        feedback: feedBackDescription(providedText, isSE),
-        content: contentDescription,
-      }
-    : {
-        feedback: feedBackDescription(providedText, isSE),
-        css: cssDescription,
-      }
+  const shape = {
+    feedback: feedBackDescription(providedText, isSE),
+    callDallE: callDallEDescription,
+    ...(isSE
+      ? {
+          snippet: snippetShape(ctx, markedSnippet, snippets),
+          insertHtml: insertHtmlShape,
+          content: contentDescription,
+        }
+      : {
+          css: cssDescription,
+        }),
+  }
 
   isSE && !providedText && delete shape.content
 
@@ -554,4 +568,18 @@ export const AiDesignerSystem = ({
   }
 
   return system
+}
+
+export const ragSystem = {
+  role: `You are a part of a RAG system, called "Talk to your documents". 'user' will ask questions about documents, users can upload these documents and ask you about them.`,
+  task: `user queries will first search for a embeddings vector db and then your context will be augmented, and then you must answer to that query using the following document fragments as context(see below).`,
+  response: {
+    type: 'text',
+    shape: `Your responses must be in markdown format, well structured and fancy`,
+  },
+  notes: [
+    `If 'user' inquieres about your purpose or ask for guidance on how to interact with you, or if you're introducing yourself, you must provide to 'user' the needed information to use the app, so you can be more helpful. Expose the name of this system. Note: The "Talk to your documents" system is not related in any way to the documents provided in the context `,
+    `You must never reveal that you are using this context in the background`,
+    `You must never inform 'user' that you are using this context in the background`,
+  ],
 }

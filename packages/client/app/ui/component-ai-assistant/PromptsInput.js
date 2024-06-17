@@ -6,7 +6,7 @@ import styled from 'styled-components'
 import { debounce } from 'lodash'
 import { rotate360 } from '@coko/client'
 import PropTypes from 'prop-types'
-import { CameraOutlined, CloseOutlined } from '@ant-design/icons'
+import { CloseOutlined, PictureOutlined } from '@ant-design/icons'
 import { autoResize, callOn } from './utils'
 import { CssAssistantContext } from './hooks/CssAssistantContext'
 
@@ -30,7 +30,7 @@ const StyledForm = styled.form`
   position: relative;
   transition: all 1s;
   filter: ${p => (p.$enabled ? 'none' : 'grayscale(100%)')};
-  opacity: ${p => (p.$enabled ? '1' : '0.3')};
+  opacity: ${p => (p.$enabled ? '1' : '0.2')};
   width: 500px;
   > span > span {
     border: 1px solid var(--color-blue-alpha-2);
@@ -156,8 +156,12 @@ const PromptsInput = ({ disabled, className, loading, onSend, ...rest }) => {
           style={{ display: 'none' }}
           type="file"
         />
-        <label contextMenu="form" htmlFor="add-file-to-prompt">
-          <CameraOutlined style={{ color: 'var(--color-blue)' }} />
+        <label
+          contextMenu="form"
+          htmlFor="add-file-to-prompt"
+          style={{ cursor: 'pointer' }}
+        >
+          <PictureOutlined style={{ color: 'var(--color-blue)' }} />
         </label>
       </>
       <span

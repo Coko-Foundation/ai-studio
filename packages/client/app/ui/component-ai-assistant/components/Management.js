@@ -27,11 +27,20 @@ import {
 import Each from '../utils/Each'
 import { CssAssistantContext } from '../hooks/CssAssistantContext'
 import Toggle from './Toggle'
+import { Files } from '../../rag-test-component/Files'
 
 const tabsColors = {
+  snippets: 'var(--color-blue)',
   images: 'var(--color-orange)',
-  snippets: 'var(--color-green)',
-  templates: 'var(--color-yellow)',
+  template: 'var(--color-yellow)',
+  files: 'var(--color-green)',
+}
+
+const tabsBorders = {
+  snippets: 'var(--color-blue-dark)',
+  images: 'var(--color-orange-dark)',
+  template: 'var(--color-yellow-dark)',
+  files: 'var(--color-green-dark)',
 }
 
 const ButtonBase = styled.button.attrs({ type: 'button' })`
@@ -76,8 +85,8 @@ const Root = styled.div`
   z-index: 9999999;
 
   > div {
-    background-image: linear-gradient(45deg, #f2f5f5, #f3f8f8);
-    border-top: 1px solid #0002;
+    background: #f8f8f8;
+    /* border-top: 1px solid #0002; */
     display: flex;
     flex-direction: column;
     height: 100%;
@@ -177,13 +186,19 @@ const ListItem = styled.li`
 
 const Heading = styled.span`
   align-items: center;
-  background-color: var(--color-blue);
+  border: 1px solid gainsboro;
+  background-color: #ffffff;
   display: flex;
   justify-content: space-between;
+  overflow: visible;
   padding: 0;
+  z-index: 99;
   /* cursor: ${p => (p.$dragging ? 'grabbing' : 'grab')}; */
   > span {
     display: flex;
+    padding: 3px 0 0 3px;
+    gap: 3px;
+
     > svg,
     .anticon svg {
       display: flex;
@@ -193,7 +208,7 @@ const Heading = styled.span`
   }
 
   .anticon svg {
-    color: var(--color-states-dark);
+    color: #777;
   }
 `
 
@@ -212,17 +227,45 @@ const Group = styled.div`
 
 const MainTab = styled(ButtonBase)`
   align-items: center;
-  background-color: ${p => tabsColors[p.$tabkey]};
+  border-radius: 0.5rem 0.5rem 0 0;
+  border: 1px solid gainsboro;
+  border-bottom: 1px solid ${p => (p.$selected ? `#f8f8f8` : '#0001')};
+  background-color: ${p => (p.$selected ? `#f8f8f8` : '#f5f5f5')};
+  background-image: linear-gradient(
+    to bottom,
+    ${p => (p.$selected ? `#f8f8f8` : '#f5f5f5')} 80%,
+    ${p => (p.$selected ? `#f8f8f8` : '#eee')}
+  );
   justify-content: center;
-  padding: 10px;
-  min-width: 25%;
+  padding: 10px 25px 10px 15px;
+  min-width: 10%;
+  margin-bottom: -1px;
+  transition: all 0.3s;
 
   > h3 {
-    color: #fff;
-    font-size: 14px;
+    align-items: center;
+    display: flex;
+    gap: 10px;
+    color: ${p => (p.$selected ? tabsBorders[p.$tabkey] : '#aaa')};
+    font-weight: normal;
+    font-size: 12px;
+    text-transform: uppercase;
     line-height: 1;
     margin: 0;
-    text-shadow: 0 0 1px #000;
+    transition: color 0.2s;
+
+    &::before {
+      display: flex;
+      content: ' ';
+      border-radius: 50%;
+      width: 8px;
+      height: 8px;
+      opacity: ${p => (p.$selected ? `1` : '0.5')};
+      filter: grayscale(${p => (!p.$selected ? `30%` : '0')});
+      transition: all 0.3s;
+
+      background-color: ${p => tabsColors[p.$tabkey]};
+    }
   }
 `
 
@@ -254,10 +297,10 @@ const SnippetsFilterButton = styled(ButtonBase)`
 `
 
 const TypesList = styled.span`
-  background-color: #f8fbfb;
-  border-top: 1px solid #0001;
+  background-color: #f8f8f8;
+  border-bottom: 1px solid #0001;
   display: flex;
-  padding: 0.3rem 0.5rem;
+  padding: 0.8rem 0.5rem;
 `
 
 const CssEditor = styled(ReactCodeMirror)`
@@ -573,13 +616,13 @@ const ImagesTabContent = ({ imagesData, getImageUrl, updatePreview }) => {
               onClick={async () => addImage('beforebegin', key)}
               title={`Insert before the selected ${htmlTagNames[
                 selectedCtx?.node.localName
-              ].toLowerCase()}`}
+              ]?.toLowerCase()}`}
             />
             <DownCircleFilled
               onClick={async () => addImage('afterend', key)}
               title={`Insert after the selected ${htmlTagNames[
                 selectedCtx?.node.localName
-              ].toLowerCase()}`}
+              ]?.toLowerCase()}`}
             />
           </>
         )}
@@ -606,6 +649,11 @@ export const Manage = ({
   alignment = 'right',
   imagesData,
   getImageUrl,
+  chunksLoading,
+  createDocument,
+  deleteDocument,
+  documents,
+  getChunks,
 }) => {
   const {
     settings,
@@ -622,7 +670,7 @@ export const Manage = ({
   const [width, setWidth] = useState('50%')
   const [filter, setFilter] = useState('all')
   const [selectedSnippets, setSelectedSnippets] = useState([])
-  const [currentTab, setCurrentTab] = useState('images')
+  const [currentTab, setCurrentTab] = useState(keys(tabsColors)[0])
 
   const setTab = tabName => {
     keys(tabs).includes(tabName) && setCurrentTab(tabName)
@@ -748,7 +796,7 @@ export const Manage = ({
         />
       </Group>
     ),
-    templates: (
+    template: (
       <TemplateEditor
         extensions={[cssLang()]}
         onChange={content => {
@@ -756,6 +804,15 @@ export const Manage = ({
           updatePreview(true)
         }}
         value={css}
+      />
+    ),
+    files: (
+      <Files
+        chunksLoading={chunksLoading}
+        createDocument={createDocument}
+        deleteDocument={deleteDocument}
+        documents={documents}
+        getChunks={getChunks}
       />
     ),
   }
@@ -767,10 +824,15 @@ export const Manage = ({
       style={{ [alignment]: 0, width }}
     >
       <Heading>
-        <span style={{ width: '100%' }}>
+        <span style={{ width: '100%', overflow: 'visible' }}>
           {keys(tabs).map(tab => (
-            <MainTab $tabkey={tab} key={tab} onClick={() => setTab(tab)}>
-              <h3>{tab.toUpperCase()}</h3>
+            <MainTab
+              $selected={tab === currentTab}
+              $tabkey={tab}
+              key={tab}
+              onClick={() => setTab(tab)}
+            >
+              <h3>{capitalize(tab)}</h3>
             </MainTab>
           ))}
         </span>

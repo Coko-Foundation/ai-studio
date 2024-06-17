@@ -68,13 +68,13 @@ const defaultSettings = {
         description: 'grayscale the element',
         classBody: 'filter: grayscale(100%);',
       },
-      {
-        className: 'tibetan-to-phonetics',
-        description:
-          'this is the snippet applied to all tibetan to phonetics translations',
-        classBody: 'color: red;\nfont-style: italic;',
-        elementType: 'any',
-      },
+      // {
+      //   className: 'tibetan-to-phonetics',
+      //   description:
+      //     'this is the snippet applied to all tibetan to phonetics translations',
+      //   classBody: 'color: red;\nfont-style: italic;',
+      //   elementType: 'any',
+      // },
     ],
   },
   Icons: {
@@ -124,7 +124,7 @@ export const CssAssistantProvider = ({ children }) => {
 
   // #region CONTEXT ----------------------------------------------------------------
   const makeSelector = (node, parent) => {
-    const tagName = node.localName || node.tagName.toLowerCase()
+    const tagName = node.localName || node.tagName?.toLowerCase()
 
     const parentSelector = parent || ''
 
@@ -187,7 +187,7 @@ export const CssAssistantProvider = ({ children }) => {
         if (ctx.node !== htmlSrc && !ctx.node) {
           const node = htmlSrc.querySelector(`[data-aidctx = ${ctx.dataRef}]`)
           ctx.node = node
-          ctx.tagName = node.localName || node.tagName.toLowerCase()
+          ctx.tagName = node.localName || node.tagName?.toLowerCase()
         }
       })
   }
@@ -229,7 +229,7 @@ export const CssAssistantProvider = ({ children }) => {
 
         setInlineStyle(selectionBoxRef.current, {
           opacity: 1,
-          left: `${left - pLeft - xOffset}px`,
+          left: `${parent.scrollLeft + left - pLeft - xOffset}px`,
           top: `${Math.floor(parent.scrollTop + top - pTop - yOffset)}px`,
           width: `${width + xOffset * 2}px`,
           height: `${height + yOffset * 2}px`,

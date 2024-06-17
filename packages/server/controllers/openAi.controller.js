@@ -8,13 +8,46 @@ const { getFileContents } = require('./document.controller')
 
 const { stringify } = JSON
 
-const { OPENAI_API_KEY } = process.env
-const COMPLETIONS_ENDPOINT = 'https://api.openai.com/v1/chat/completions'
+const { OPENAI_API_KEY = '', MISTRAL_API_KEY = '' } = process.env
 const EMBEDDINGS_ENDPOINT = 'https://api.openai.com/v1/embeddings'
-const IMAGES_ENDPOINT = 'https://api.openai.com/v1/images/generations'
-const DALL_E_MODEL = 'dall-e-3'
 const EMBEDDINGS_MODEL = 'text-embedding-3-small'
-const GPT_MODEL = 'gpt-4o'
+
+const models = {
+  openAi: {
+    apiKey: OPENAI_API_KEY,
+    completions: {
+      'gpt-4o': 'https://api.openai.com/v1/chat/completions',
+    },
+    embeddings: {
+      'text-embedding-3-small': 'https://api.openai.com/v1/embeddings',
+    },
+    images: {
+      'dall-e-3': 'https://api.openai.com/v1/images/generations',
+    },
+  },
+  mistral: {
+    apiKey: MISTRAL_API_KEY,
+    completions: {
+      'mistral-large-latest': 'https://api.mistral.ai/v1/chat/completions',
+      'mistral-small-latest': 'https://api.mistral.ai/v1/chat/completions',
+      'open-mixtral-8x22b': 'https://api.mistral.ai/v1/chat/completions',
+    },
+  },
+}
+
+const getModel = (api, model, purpose) => {
+  const { apiKey } = models[api]
+  return {
+    endpoint: models[api][purpose][model],
+    apiKey: apiKey ?? '',
+    headers: {
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+    },
+  }
+}
 
 const HEADERS = {
   headers: {
@@ -23,22 +56,22 @@ const HEADERS = {
   },
 }
 
-const systemMessage = content => ({ role: 'system', content })
-
 const openAi = async ({
   input,
   history = [],
   format = 'json_object',
   system: passedSystem = { text: `You're a helpful assistant` },
+  apiAndModel = ['openAi', 'gpt-4o'],
 }) => {
+  const [api, model] = apiAndModel
+  const { headers, endpoint, apiKey } = getModel(api, model, 'completions')
+
   try {
-    if (!OPENAI_API_KEY) {
-      throw new Error('Missing access key')
-    }
+    if (!apiKey) throw new Error('Missing access key')
+    const system = systemPrompt(passedSystem)
+    const userInput = userPrompt(input)
 
-    const system = systemMessage(systemPrompt(passedSystem))
-
-    const messages = [system, ...history, userPrompt(input)]
+    const messages = [system, ...history, userInput]
 
     const ctxWindow = getTokens({
       input: [
@@ -51,20 +84,20 @@ const openAi = async ({
     })
 
     logger.info(
-      `\x1b[33mQuerying AI using: \x1b[32m${GPT_MODEL}, \x1b[33m tokens: ${`\x1b[3${
+      `\x1b[33mQuerying AI using: \x1b[32m${model}, \x1b[33m tokens: ${`\x1b[3${
         ctxWindow < 30000 ? '2' : '1'
       }m`}${ctxWindow} `,
     )
 
     const payload = {
-      model: GPT_MODEL,
+      model,
       messages,
       response_format: { type: format },
       max_tokens: 4096,
       temperature: 0,
     }
 
-    const response = await post(COMPLETIONS_ENDPOINT, payload, HEADERS)
+    const response = await post(endpoint, payload, headers)
 
     return stringify(response.data.choices[0])
   } catch (e) {
@@ -73,23 +106,29 @@ const openAi = async ({
   }
 }
 
-const generateImages = async ({ input, format = 'b64_json' }) => {
-  try {
-    logger.info(`\x1b[33mGenerating image using: \x1b[32m${DALL_E_MODEL} `)
+const generateImages = async ({
+  input,
+  apiAndModel = ['openAi', 'dall-e-3'],
+}) => {
+  const [api, model] = apiAndModel
+  const { headers, endpoint, apiKey } = getModel(api, model, 'images')
 
-    if (!OPENAI_API_KEY) {
+  try {
+    logger.info(`\x1b[33mGenerating image using: \x1b[32m${model} `)
+
+    if (!apiKey) {
       throw new Error('Missing access key')
     }
 
     const payload = {
-      model: DALL_E_MODEL,
+      model,
       prompt: input,
       n: 1,
       size: '1024x1024',
       // response_format: format, // there's an issue with this
     }
 
-    const response = await post(IMAGES_ENDPOINT, payload, HEADERS)
+    const response = await post(endpoint, payload, headers)
     return response.data
   } catch (e) {
     console.error('openAi:', e)
@@ -97,7 +136,12 @@ const generateImages = async ({ input, format = 'b64_json' }) => {
   }
 }
 
-const generateEmbeddings = async (input, retries = 3, delay = 5000) => {
+const generateEmbeddings = async (
+  input,
+  retries = 3,
+  delay = 5000,
+  apiAndModel = ['openAi', 'text-embedding-3-small'],
+) => {
   const tokens = getTokens({
     input: [input],
   })
@@ -166,22 +210,25 @@ const ragSearch = async ({
   input,
   history,
   embeddingOptions = {},
-  system: passedSystem,
+  system: passedSystem = [],
+  resultsOnly,
 }) => {
   logger.info(`\x1b[32mGenerating RAG query`)
 
   const resultedEmbeddingData = await generateEmbeddings(input.text.join('\n'))
   const { data } = JSON.parse(resultedEmbeddingData)
-  const { embedding } = data[0]
+  const [userInputEmbedding] = data
 
   const embeddingsFound = await Embedding.indexedSimilaritySearch({
-    embedding,
+    embedding: userInputEmbedding.embedding,
     ...embeddingOptions,
   })
 
   const embeddingsContent = await Promise.all(
     embeddingsFound.map(m => getFileContents(m.storedObjectKey)),
   )
+
+  if (resultsOnly) return stringify(embeddingsContent)
 
   const system = { ...passedSystem, context: embeddingsContent }
 

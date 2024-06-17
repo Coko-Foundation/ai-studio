@@ -8,8 +8,8 @@ const {
   ragSearch,
 } = require('../../controllers/openAi.controller')
 
-const openAiResolver = async (_, { input, history, format, system }) => {
-  return openAi({ input, history, format, system })
+const openAiResolver = async (_, { input, history, format, system, model }) => {
+  return openAi({ input, history, format, system, apiAndModel: model })
 }
 
 const ragSearchResolver = async (_, vars) => {

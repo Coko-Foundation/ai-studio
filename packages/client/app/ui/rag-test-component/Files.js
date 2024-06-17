@@ -33,7 +33,7 @@ const Root = styled.div`
   align-items: center;
   position: relative;
   overflow-y: hidden;
-  width: 530px;
+  width: 100%;
 `
 
 const ChunkMapRoot = styled.div`
@@ -148,8 +148,7 @@ const Header = styled.div`
   align-items: center;
   justify-content: space-between;
   margin: 0 auto;
-  box-shadow: inset 0 0 6px #fff5;
-  background-color: #001a339c;
+  background-color: #f8f8f8;
   padding: 3px 10px 5px;
   width: 100%;
   height: var(--header-height);
@@ -160,6 +159,7 @@ const Header = styled.div`
   }
 
   * {
+    color: #777;
     margin: 0;
   }
 
@@ -169,7 +169,7 @@ const Header = styled.div`
 
   > strong {
     padding-left: 15px;
-    color: #fffe;
+    color: #777;
   }
 `
 

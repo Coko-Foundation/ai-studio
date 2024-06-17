@@ -384,7 +384,7 @@ const AddSnippetButton = ({ updatePreview }) => {
 
                 const filterBasedSearch = searchByName
                   ? search?.toLowerCase()?.replaceAll(' ', '-')
-                  : search.toLowerCase()
+                  : search?.toLowerCase()
 
                 return (
                   (search.length <= 1 ||
