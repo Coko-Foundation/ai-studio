@@ -2,14 +2,14 @@ const crypto = require('crypto')
 const { logger, fileStorage } = require('@coko/server')
 
 const {
-  openAi,
+  aiService,
   generateImages,
   getImageStreamFromURL,
   ragSearch,
-} = require('../../controllers/openAi.controller')
+} = require('../../controllers/aiService.controller')
 
 const openAiResolver = async (_, { input, history, format, system, model }) => {
-  return openAi({ input, history, format, system, apiAndModel: model })
+  return aiService({ input, history, format, system, apiAndModel: model })
 }
 
 const ragSearchResolver = async (_, vars) => {
@@ -77,7 +77,7 @@ const getGeneratedImagesResolver = async (_, { size, order = 'DESC' }) => {
 
 module.exports = {
   Query: {
-    openAi: openAiResolver,
+    aiService: openAiResolver,
     generateImages: generateImagesResolver,
     ragSearch: ragSearchResolver,
     getImageUrl: getImageUrlResolver,

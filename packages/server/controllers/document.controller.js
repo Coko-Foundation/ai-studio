@@ -51,7 +51,7 @@ const createDocument = async ({ file, maxLng }, options = {}) => {
           )
 
           // eslint-disable-next-line global-require
-          const { generateEmbeddings } = require('./openAi.controller')
+          const { generateEmbeddings } = require('./aiService.controller')
 
           logger.info(`Generating Embeddings`)
           await Promise.all(

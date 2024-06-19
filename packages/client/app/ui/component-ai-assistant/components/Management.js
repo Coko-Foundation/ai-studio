@@ -195,6 +195,7 @@ const Heading = styled.span`
   z-index: 99;
   /* cursor: ${p => (p.$dragging ? 'grabbing' : 'grab')}; */
   > span {
+    height: 38px;
     display: flex;
     padding: 3px 0 0 3px;
     gap: 3px;
@@ -226,6 +227,7 @@ const Group = styled.div`
 `
 
 const MainTab = styled(ButtonBase)`
+  align-self: flex-end;
   align-items: center;
   border-radius: 0.5rem 0.5rem 0 0;
   border: 1px solid gainsboro;
@@ -236,6 +238,7 @@ const MainTab = styled(ButtonBase)`
     ${p => (p.$selected ? `#f8f8f8` : '#f5f5f5')} 80%,
     ${p => (p.$selected ? `#f8f8f8` : '#eee')}
   );
+  height: ${p => (p.$selected ? '35px' : '34px')};
   justify-content: center;
   padding: 10px 25px 10px 15px;
   min-width: 10%;

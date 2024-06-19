@@ -8,7 +8,7 @@ import { onEntries, safeCall } from './utils'
 
 // const lngDetector = new LanguageDetect()
 
-export const srcdoc = (scope, css, template, scrollPos) => /* html */ `
+export const srcdoc = (htmlSrc, css, template, scrollPos) => /* html */ `
     <!DOCTYPE html>
     <html>
     <head>
@@ -19,7 +19,7 @@ export const srcdoc = (scope, css, template, scrollPos) => /* html */ `
       </style>
     </head>
     <body>
-      ${scope.outerHTML.replace('contenteditable="true"', '')}
+      ${htmlSrc.outerHTML.replace('contenteditable="true"', '')}
       <script>
         document.addEventListener("DOMContentLoaded", () => {
           const scopeIsReady = document.getElementById("css-assistant-scope")
@@ -27,7 +27,10 @@ export const srcdoc = (scope, css, template, scrollPos) => /* html */ `
           try {
             scopeIsReady && PagedPolyfill.preview(scopeIsReady);
           }
-          catch (e) { window.parent.console.log(e) }
+          catch (e) { 
+            window.parent.console.log(e)
+          }
+
           setTimeout(() => document.documentElement.scrollTo(0, ${scrollPos}), 100)
         });
           document.addEventListener("scroll", () => {
@@ -187,20 +190,6 @@ export const addElement = (parentElement, options) => {
   parentElement.insertAdjacentHTML(position, html)
 }
 
-export const focusElementOnEditor = (element, offset = 0) => {
-  if (!element) return
-
-  const range = document.createRange()
-  const selection = window.getSelection()
-
-  range.setStart(element.firstChild, offset)
-  range.setEnd(element.firstChild, offset)
-
-  selection.removeAllRanges()
-  selection.addRange(range)
-
-  document.getElementById('assistant-ctx').focus()
-}
 // #endregion SNIPPETS
 
 export const safeId = (prefix, existingIds) => {

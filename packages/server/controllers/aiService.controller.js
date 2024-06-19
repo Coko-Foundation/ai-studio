@@ -56,7 +56,7 @@ const HEADERS = {
   },
 }
 
-const openAi = async ({
+const aiService = async ({
   input,
   history = [],
   format = 'json_object',
@@ -131,7 +131,7 @@ const generateImages = async ({
     const response = await post(endpoint, payload, headers)
     return response.data
   } catch (e) {
-    console.error('openAi:', e)
+    console.error('aiService:', e)
     throw new Error(e)
   }
 }
@@ -184,7 +184,7 @@ const generateEmbeddings = async (
 
     return stringify(response.data)
   } catch (e) {
-    console.error('openAi:', e)
+    console.error('aiService:', e)
     throw new Error(e)
   }
 }
@@ -232,7 +232,7 @@ const ragSearch = async ({
 
   const system = { ...passedSystem, context: embeddingsContent }
 
-  const queryOpenAi = await openAi({
+  const queryOpenAi = await aiService({
     input,
     history,
     system,
@@ -243,7 +243,7 @@ const ragSearch = async ({
 }
 
 module.exports = {
-  openAi,
+  aiService,
   generateEmbeddings,
   generateImages,
   ragSearch,

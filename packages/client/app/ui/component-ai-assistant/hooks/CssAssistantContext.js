@@ -313,6 +313,7 @@ export const CssAssistantProvider = ({ children }) => {
       temp.snippetsManager.snippets = snippets
       return temp
     })
+
     settings.snippetsManager.markNewSnippet &&
       !markedSnippet &&
       setMarkedSnippet(snippetToAdd.className)
@@ -359,8 +360,8 @@ export const CssAssistantProvider = ({ children }) => {
 
   const updateSnippetBody = (snippetName, body) => {
     const { snippets } = settings.snippetsManager
-    snippets[snippets.findIndex(s => s.className === snippetName)].classBody =
-      body
+    const index = snippets.findIndex(s => s.className === snippetName)
+    snippets[index].classBody = body
     setSettings(prev => {
       return merge({}, { ...prev }, { snippetsManager: { snippets } })
     })

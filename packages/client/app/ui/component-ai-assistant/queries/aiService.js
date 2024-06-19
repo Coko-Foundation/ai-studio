@@ -1,14 +1,14 @@
 import { gql } from '@apollo/client'
 
-export const CALL_OPEN_AI = gql`
-  query OpenAi(
+export const CALL_AI_SERVICE = gql`
+  query AiService(
     $input: UserMessage!
     $history: [OpenAiMessage]
     $system: SystemMessage
     $format: String
     $model: [String]
   ) {
-    openAi(
+    aiService(
       input: $input
       history: $history
       format: $format
@@ -35,7 +35,7 @@ export const RAG_SEARCH_QUERY = gql`
     )
   }
 `
-export const CALL_DALL_E = gql`
+export const GENERATE_IMAGES = gql`
   query GenerateImages($input: String!, $format: String) {
     generateImages(input: $input, format: $format) {
       s3url
@@ -59,4 +59,4 @@ export const GET_IMAGES_URL = gql`
   }
 `
 
-export default CALL_OPEN_AI
+export default CALL_AI_SERVICE

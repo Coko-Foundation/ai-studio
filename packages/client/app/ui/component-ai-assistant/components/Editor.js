@@ -3,11 +3,7 @@ import React, { useContext, useEffect, useRef } from 'react'
 import styled from 'styled-components'
 import horizontalLogo from '../../../../static/AI Design Studio-Logo-horizontal.svg'
 import { CssAssistantContext } from '../hooks/CssAssistantContext'
-import {
-  handleImgElementSelection,
-  parseContent,
-  setImagesDefaultStyles,
-} from '../utils'
+import { handleImgElementSelection, parseContent } from '../utils'
 import useIncrementalTarget from '../hooks/useIncrementalTarget'
 
 const EditorWrapper = styled.div`
@@ -91,9 +87,7 @@ const Editor = ({ stylesFromSource, updatePreview, getImageUrl }) => {
 
       htmlSrc.parentNode.parentNode.addEventListener('click', handleSelection)
     }
-  }, [htmlSrc])
 
-  useEffect(() => {
     return () => {
       if (htmlSrc) {
         ;[...htmlSrc.children].forEach(child => {
@@ -105,7 +99,9 @@ const Editor = ({ stylesFromSource, updatePreview, getImageUrl }) => {
         )
       }
     }
-  }, [])
+  }, [htmlSrc])
+
+  // useEffect(() => {}, [])
 
   useEffect(() => {
     !passedContent &&
@@ -120,7 +116,6 @@ const Editor = ({ stylesFromSource, updatePreview, getImageUrl }) => {
 
   useEffect(() => {
     editorRef?.current && setHtmlSrc(editorRef.current)
-    setImagesDefaultStyles(editorRef.current)
     htmlSrc && htmlSrc.click()
   }, [passedContent])
 
@@ -130,7 +125,7 @@ const Editor = ({ stylesFromSource, updatePreview, getImageUrl }) => {
     e.stopPropagation()
     selectionHandler(e, target => {
       if (htmlSrc.contains(target)) {
-        // update the node in ctx if it was recreated
+        // update the node in ctx if it was recreated on undo/redo/load
         !getCtxBy('node', target) &&
           getCtxBy('dataRef', target.dataset.aidctx) &&
           (getCtxBy('dataRef', target.dataset.aidctx).node = target)

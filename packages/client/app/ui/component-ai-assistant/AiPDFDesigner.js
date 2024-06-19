@@ -38,12 +38,12 @@ import ChatHistory from './ChatHistory'
 import SettingsMenu from './components/SettingsMenu'
 import { Manage } from './components/Management'
 import {
-  CALL_DALL_E,
-  CALL_OPEN_AI,
+  GENERATE_IMAGES,
+  CALL_AI_SERVICE,
   GET_IMAGES_URL,
   GET_IMAGE_URL,
   RAG_SEARCH_QUERY,
-} from './queries/openAI'
+} from './queries/aiService'
 import { GET_SETTINGS, UPDATE_SETTINGS } from './queries/settings'
 import {
   CREATE_DOCUMENT,
@@ -539,12 +539,13 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
     },
   )
 
-  const [callDalle, { loading: dalleLoading }] = useLazyQuery(CALL_DALL_E, {})
+  const [generateImages, { loading: dalleLoading }] =
+    useLazyQuery(GENERATE_IMAGES)
 
-  const [callOpenAi, { loading, error }] = useLazyQuery(CALL_OPEN_AI, {
-    onCompleted: async ({ openAi }) => {
+  const [callAiService, { loading, error }] = useLazyQuery(CALL_AI_SERVICE, {
+    onCompleted: async ({ aiService }) => {
       const { message = '', finish_reason: finishReason = '' } =
-        JSON.parse(openAi)
+        JSON.parse(aiService)
 
       if (message.content.startsWith('{')) {
         try {
@@ -583,12 +584,12 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
             })
 
           if (callDallE) {
-            await callDalle({
+            await generateImages({
               variables: { input: callDallE },
-            }).then(({ data: { generateImages } }) => {
+            }).then(({ data: { generateImages: aiImages } }) => {
               isSE &&
                 addElement(selectedNode, {
-                  html: `<img class="aid-snip-img-default" src="${generateImages.s3url}" data-imgkey="${generateImages.imageKey}" />`,
+                  html: `<img class="aid-snip-img-default" src="${aiImages.s3url}" data-imgkey="${aiImages.imageKey}" />`,
                 })
               client.refetchQueries({
                 include: [GET_IMAGES_URL],
@@ -646,12 +647,7 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
 
   const [getDocuments, { data: documents }] = useLazyQuery(GET_DOCUMENTS)
 
-  const [
-    createDocument,
-    // {
-    //   /* loading: creatingDocument */
-    // },
-  ] = useMutation(CREATE_DOCUMENT, {
+  const [createDocument] = useMutation(CREATE_DOCUMENT, {
     refetchQueries: [GET_DOCUMENTS],
   })
 
@@ -797,11 +793,11 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
 
       const embeddingsContent = JSON.parse(ragSearch).join('\n')
 
-      system.task += `'user' may provide some document fragments to contextualize its queries, you will see tht on the context block`
+      system.task += `\n\t- 'user' may provide some document fragments to contextualize its queries, you will see that on the context block`
       system.context += `\n\t- This is the content retrieved from the documents: \nBLOCK DOCUMENTS:\n${embeddingsContent}\nEND BLOCK DOCUMENTS`
     }
 
-    callOpenAi({
+    callAiService({
       variables: {
         input,
         system,

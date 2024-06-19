@@ -1,10 +1,16 @@
 const { merge } = require('lodash')
-const openAi = require('./openAi')
+const aiService = require('./aiService')
 const settings = require('./settings')
-
-const { resolvers: docResolvers, typeDefs: docTypeDefs } = require('./document')
+const document = require('./document')
 
 module.exports = {
-  typeDefs: [openAi.typeDefs, settings.typeDefs, docTypeDefs].join(' '),
-  resolvers: merge({}, openAi.resolvers, settings.resolvers, docResolvers),
+  typeDefs: [aiService.typeDefs, settings.typeDefs, document.typeDefs].join(
+    ' ',
+  ),
+  resolvers: merge(
+    {},
+    aiService.resolvers,
+    settings.resolvers,
+    document.resolvers,
+  ),
 }

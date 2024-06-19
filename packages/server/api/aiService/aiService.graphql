@@ -41,7 +41,7 @@ input SystemMessage {
 }
 
 extend type Query {
-  openAi(
+  aiService(
     input: UserMessage!
     history: [OpenAiMessage]
     format: String
