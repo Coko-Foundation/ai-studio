@@ -8,7 +8,6 @@ const { list } = require('@coko/server/src/services/fileStorage')
 const { Document, Embedding } = require('../models')
 const { splitFileContent } = require('./helpers/fileChunks')
 
-const { embeddings } = require('./openAi.controller')
 const { safeId } = require('../utilities/utils')
 
 const createDocument = async ({ file, maxLng }, options = {}) => {
@@ -23,7 +22,6 @@ const createDocument = async ({ file, maxLng }, options = {}) => {
           const { filename } = await file
           const extension = filename.split('.').pop()
           const originalDirName = filename.replace(`.${extension}`, '')
-          logger.info(`EXTENSION: ${JSON.stringify(extension)}`)
           const allObjects = await list()
 
           let dirName = originalDirName
@@ -52,10 +50,13 @@ const createDocument = async ({ file, maxLng }, options = {}) => {
             }),
           )
 
+          // eslint-disable-next-line global-require
+          const { generateEmbeddings } = require('./aiService.controller')
+
           logger.info(`Generating Embeddings`)
           await Promise.all(
             sections.map(({ fragment, heading, fragmentIndex }, i) =>
-              embeddings(fragment).then(data =>
+              generateEmbeddings(fragment).then(data => {
                 Embedding.insertNewEmbedding({
                   embedding: JSON.parse(data).data[0].embedding,
                   storedObjectKey: uploadedChunks[i][0].key,
@@ -63,8 +64,8 @@ const createDocument = async ({ file, maxLng }, options = {}) => {
                   section: heading,
                   index: fragmentIndex,
                   trx: tr,
-                }),
-              ),
+                })
+              }),
             ),
           )
           logger.info(`Embeddings generated successfully`)

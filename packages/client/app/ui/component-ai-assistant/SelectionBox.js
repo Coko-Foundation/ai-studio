@@ -376,57 +376,61 @@ const AddSnippetButton = ({ updatePreview }) => {
             background: '#fff',
           }}
         >
-          {sortedSnippets.map(({ className, elementType, description }) => {
-            const searchMatch = searchByName
-              ? className
-              : htmlTagNames[elementType]?.toLowerCase() || elementType
+          {sortedSnippets?.length > 0
+            ? sortedSnippets.map(({ className, elementType, description }) => {
+                const searchMatch = searchByName
+                  ? className
+                  : htmlTagNames[elementType]?.toLowerCase() || elementType
 
-            const filterBasedSearch = searchByName
-              ? search.toLowerCase().replaceAll(' ', '-')
-              : search.toLowerCase()
+                const filterBasedSearch = searchByName
+                  ? search?.toLowerCase()?.replaceAll(' ', '-')
+                  : search?.toLowerCase()
 
-            return (
-              (search.length <= 1 ||
-                (search?.length > 1 &&
-                  searchMatch.startsWith(filterBasedSearch))) && (
-                <Snippet
-                  $active={!isMarked(className) && isAdded(className)}
-                  $marked={isMarked(className)}
-                  data-element="element-options"
-                  key={`${className}boxmenu`}
-                >
-                  <button
-                    data-element="element-options"
-                    onClick={() => {
-                      onHistory.addRegistry('undo')
-                      selectedCtx.node.classList.toggle(`aid-snip-${className}`)
-                      updatePreview()
-                      isMarked(className) && setMarkedSnippet('')
-                    }}
-                    title={description}
-                    type="button"
-                  >
-                    {capitalize(className.replaceAll('-', ' '))}
-                  </button>
-                  <button
-                    data-element="element-options"
-                    onClick={e => {
-                      e.preventDefault()
-                      e.stopPropagation()
-                      setMarkedSnippet(isMarked(className) ? '' : className)
-                    }}
-                    style={{ width: 'fit-content' }}
-                    title={`Edit snippet via prompt: \nYou can change the styles, description\n name of the snippet and/or create a copy.\n Only one snippet can be edited at a time.\n`}
-                    type="button"
-                  >
-                    {isAdded(className) && (
-                      <EditOutlined style={{ pointerEvents: 'none' }} />
-                    )}
-                  </button>
-                </Snippet>
-              )
-            )
-          })}
+                return (
+                  (search.length <= 1 ||
+                    (search?.length > 1 &&
+                      searchMatch.startsWith(filterBasedSearch))) && (
+                    <Snippet
+                      $active={!isMarked(className) && isAdded(className)}
+                      $marked={isMarked(className)}
+                      data-element="element-options"
+                      key={`${className}boxmenu`}
+                    >
+                      <button
+                        data-element="element-options"
+                        onClick={() => {
+                          onHistory.addRegistry('undo')
+                          selectedCtx.node.classList.toggle(
+                            `aid-snip-${className}`,
+                          )
+                          updatePreview()
+                          isMarked(className) && setMarkedSnippet('')
+                        }}
+                        title={description}
+                        type="button"
+                      >
+                        {capitalize(className.replaceAll('-', ' '))}
+                      </button>
+                      <button
+                        data-element="element-options"
+                        onClick={e => {
+                          e.preventDefault()
+                          e.stopPropagation()
+                          setMarkedSnippet(isMarked(className) ? '' : className)
+                        }}
+                        style={{ width: 'fit-content' }}
+                        title={`Edit snippet via prompt: \nYou can change the styles, description\n name of the snippet and/or create a copy.\n Only one snippet can be edited at a time.\n`}
+                        type="button"
+                      >
+                        {isAdded(className) && (
+                          <EditOutlined style={{ pointerEvents: 'none' }} />
+                        )}
+                      </button>
+                    </Snippet>
+                  )
+                )
+              })
+            : null}
         </div>
       </SubMenu>
     </Root>

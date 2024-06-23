@@ -3,7 +3,7 @@ import React, { useContext, useEffect, useRef } from 'react'
 import styled from 'styled-components'
 import horizontalLogo from '../../../../static/AI Design Studio-Logo-horizontal.svg'
 import { CssAssistantContext } from '../hooks/CssAssistantContext'
-import { parseContent, setImagesDefaultStyles } from '../utils'
+import { handleImgElementSelection, parseContent } from '../utils'
 import useIncrementalTarget from '../hooks/useIncrementalTarget'
 
 const EditorWrapper = styled.div`
@@ -13,6 +13,7 @@ const EditorWrapper = styled.div`
   min-height: 100%;
   padding: 80px;
   width: 100%;
+  max-width: 800px;
 `
 
 const StyledEditor = styled.div`
@@ -30,7 +31,7 @@ const StyledEditor = styled.div`
   }
 `
 
-const Editor = ({ stylesFromSource, updatePreview }) => {
+const Editor = ({ stylesFromSource, updatePreview, getImageUrl }) => {
   const {
     setHtmlSrc,
     htmlSrc,
@@ -48,6 +49,7 @@ const Editor = ({ stylesFromSource, updatePreview }) => {
     createStyleSheet,
     onHistory,
     settings,
+    setUserImages,
   } = useContext(CssAssistantContext)
 
   const { contentEditable, enablePaste } = settings.editor
@@ -85,27 +87,28 @@ const Editor = ({ stylesFromSource, updatePreview }) => {
 
       htmlSrc.parentNode.parentNode.addEventListener('click', handleSelection)
     }
-  }, [htmlSrc])
 
-  useEffect(() => {
     return () => {
       if (htmlSrc) {
-        ;[...htmlSrc.children].forEach(child =>
-          child.removeEventListener('click', handleSelection),
-        )
+        ;[...htmlSrc.children].forEach(child => {
+          child.removeEventListener('click', handleSelection)
+        })
         htmlSrc.parentNode.parentNode.removeEventListener(
           'click',
           handleSelection,
         )
       }
     }
-  }, [])
+  }, [htmlSrc])
+
+  // useEffect(() => {}, [])
 
   useEffect(() => {
     !passedContent &&
       setPassedContent(
         parseContent(/* html */ `<section><img
         alt="AI Design Studio"
+        class="aid-snip-img-default"
         src=${horizontalLogo}
       /><p>You can paste the content here</p></section>`),
       )
@@ -113,17 +116,16 @@ const Editor = ({ stylesFromSource, updatePreview }) => {
 
   useEffect(() => {
     editorRef?.current && setHtmlSrc(editorRef.current)
-    setImagesDefaultStyles(editorRef.current)
     htmlSrc && htmlSrc.click()
   }, [passedContent])
 
-  const handleSelection = e => {
+  const handleSelection = async e => {
     if (e.target.dataset.element === 'element-options') return
     e.preventDefault()
     e.stopPropagation()
     selectionHandler(e, target => {
       if (htmlSrc.contains(target)) {
-        // update the node in ctx if it was recreated
+        // update the node in ctx if it was recreated on undo/redo/load
         !getCtxBy('node', target) &&
           getCtxBy('dataRef', target.dataset.aidctx) &&
           (getCtxBy('dataRef', target.dataset.aidctx).node = target)
@@ -141,6 +143,12 @@ const Editor = ({ stylesFromSource, updatePreview }) => {
       }
 
       setMarkedSnippet('')
+    })
+    if (e.target.localName !== 'img') return
+    await handleImgElementSelection({
+      target: e.target,
+      setUserImages,
+      getImageUrl,
     })
   }
 

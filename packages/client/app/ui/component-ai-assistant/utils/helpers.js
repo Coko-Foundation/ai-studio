@@ -8,7 +8,7 @@ import { onEntries, safeCall } from './utils'
 
 // const lngDetector = new LanguageDetect()
 
-export const srcdoc = (scope, css, template, scrollPos) => /* html */ `
+export const srcdoc = (htmlSrc, css, template, scrollPos) => /* html */ `
     <!DOCTYPE html>
     <html>
     <head>
@@ -19,7 +19,7 @@ export const srcdoc = (scope, css, template, scrollPos) => /* html */ `
       </style>
     </head>
     <body>
-      ${scope.outerHTML.replace('contenteditable="true"', '')}
+      ${htmlSrc.outerHTML.replace('contenteditable="true"', '')}
       <script>
         document.addEventListener("DOMContentLoaded", () => {
           const scopeIsReady = document.getElementById("css-assistant-scope")
@@ -27,7 +27,10 @@ export const srcdoc = (scope, css, template, scrollPos) => /* html */ `
           try {
             scopeIsReady && PagedPolyfill.preview(scopeIsReady);
           }
-          catch (e) { window.parent.console.log(e) }
+          catch (e) { 
+            window.parent.console.log(e)
+          }
+
           setTimeout(() => document.documentElement.scrollTo(0, ${scrollPos}), 100)
         });
           document.addEventListener("scroll", () => {
@@ -152,7 +155,7 @@ export const snippetsToCssText = (
     )
     .join('\n')
 
-export const getSnippetsBy = (node, snippets) => {
+export const getSnippetsByNode = (node, snippets) => {
   const classList = [...node.classList].map(c => c.replace('aid-snip-', ''))
 
   const snips = snippets
@@ -186,6 +189,7 @@ export const addElement = (parentElement, options) => {
   const { position = 'afterend', html } = options
   parentElement.insertAdjacentHTML(position, html)
 }
+
 // #endregion SNIPPETS
 
 export const safeId = (prefix, existingIds) => {
@@ -201,7 +205,7 @@ export const safeId = (prefix, existingIds) => {
 export const toSnake = key =>
   key
     .split(/(?=[A-Z])/)
-    .map(word => word.toLowerCase())
+    .map(word => word?.toLowerCase())
     .join('-')
 
 export const getScrollPercent = node =>
@@ -233,6 +237,58 @@ export const saveToLs = (save, name) => {
 export const loadFromLs = name => {
   const item = window.localStorage.getItem(name)
   return JSON.parse(item)
+}
+
+export const handleImgElementSelection = async ({
+  target,
+  setUserImages,
+  getImageUrl,
+  imageKey,
+}) => {
+  let src = ''
+  const imgkey = target?.dataset?.imgkey ?? imageKey
+
+  if (target) {
+    const { src: baseSrc } = target
+    src = baseSrc
+  }
+
+  if (imgkey) {
+    await getImageUrl(imgkey, ({ data: { getImageUrl: url } }) => {
+      src = url
+      target && target.setAttribute('src', url)
+    })
+  }
+
+  if (!setUserImages) return src
+
+  const ext = src?.split('.')?.pop()
+
+  if (!ext || !['svg'].includes(ext)) {
+    const response = await fetch(src)
+    const blob = await response.blob()
+
+    const file = new File([blob], src, {
+      type: blob.type,
+    })
+
+    if (file) {
+      const reader = new FileReader()
+
+      reader.onload = ({ target: { result: base64Img } }) => {
+        setUserImages({ base64Img, src })
+      }
+
+      reader.readAsDataURL(file)
+    }
+  }
+
+  return src
+}
+
+export const formatDate = dateString => {
+  const date = new Date(dateString).toLocaleString()
+  return date
 }
 
 export const ansi = color => {

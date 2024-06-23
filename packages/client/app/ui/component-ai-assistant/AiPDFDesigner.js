@@ -3,10 +3,16 @@
 // #region IMPORTS ----------------------------------------------------------------
 import React, { useContext, useEffect, useRef, useState } from 'react'
 import styled, { keyframes } from 'styled-components'
-import { DeleteOutlined, PrinterOutlined } from '@ant-design/icons'
+import {
+  DeleteOutlined,
+  DownOutlined,
+  FileSyncOutlined,
+  PrinterOutlined,
+} from '@ant-design/icons'
 
-import { merge, takeRight } from 'lodash'
-import { useLazyQuery, useMutation } from '@apollo/client'
+import { takeRight } from 'lodash'
+import { useApolloClient, useLazyQuery, useMutation } from '@apollo/client'
+// import { useCurrentUser } from '@coko/client'
 import Editor from './components/Editor'
 import PromptsInput from './PromptsInput'
 import {
@@ -18,20 +24,33 @@ import {
   getScrollPercent,
   addElement,
   finishReasons,
-  systemGuidelinesV2,
+  AiDesignerSystem,
   snippetsToCssText,
   callOn,
   SnippetIcon,
   getNodes,
+  ModelsList,
 } from './utils'
 import SelectionBox from './SelectionBox'
 import { CssAssistantContext } from './hooks/CssAssistantContext'
 import ChatBubble from './ChatBubble'
 import ChatHistory from './ChatHistory'
 import SettingsMenu from './components/SettingsMenu'
-import { SnippetsManager } from './components/SnippetsManager'
-import { CALL_OPEN_AI } from './queries/openAI'
+import { Manage } from './components/Management'
+import {
+  GENERATE_IMAGES,
+  CALL_AI_SERVICE,
+  GET_IMAGES_URL,
+  GET_IMAGE_URL,
+  RAG_SEARCH_QUERY,
+} from './queries/aiService'
 import { GET_SETTINGS, UPDATE_SETTINGS } from './queries/settings'
+import {
+  CREATE_DOCUMENT,
+  DELETE_DOCUMENT,
+  GET_DOCUMENTS,
+  GET_FILES_FROM_DOCUMENT,
+} from './queries/documentAndSections'
 // #endregion IMPORTS ----------------------------------------------------------------
 
 // #region STYLEDS
@@ -40,7 +59,6 @@ const Assistant = styled(PromptsInput)`
   border-radius: 0;
   border-top: none;
   margin: 10px 0;
-  overflow: hidden;
   padding: 0 10px;
   width: 480px;
 
@@ -72,7 +90,7 @@ const CssAssistantUi = styled.div`
   padding: 0 5px;
 
   > :last-child {
-    align-items: baseline;
+    align-items: center;
     color: #00495c;
     display: flex;
     gap: 0;
@@ -81,8 +99,18 @@ const CssAssistantUi = styled.div`
       color: var(--color-blue);
       height: 15px;
       width: 15px;
+      transition: all 0.3s;
     }
-
+    span.anticon {
+      padding: 1px 5px;
+    }
+    span[data-inactive='true'] svg {
+      color: #bbb;
+    }
+    span[data-modelicon='true'] svg {
+      width: 8px;
+      height: 8px;
+    }
     > :last-child {
       cursor: pointer;
       margin-left: 0.3rem;
@@ -168,6 +196,7 @@ const Root = styled.div`
 const EditorContainer = styled.div`
   background: whitesmoke;
   display: flex;
+  justify-content: ${p => (!p.$alignX ? 'center' : 'flex-start')};
   filter: ${p => (p.$loading ? 'blur(2px)' : '')};
   height: calc(100vh - 70px);
   overflow: auto;
@@ -295,6 +324,160 @@ const OverlayAnimated = styled(LoadingOverlay)`
 `
 
 // #endregion STYLEDS
+const voidElements = [
+  'area',
+  'base',
+  'br',
+  'col',
+  'embed',
+  'hr',
+  'img',
+  'input',
+  'link',
+  'meta',
+  'param',
+  'source',
+  'track',
+  'wbr',
+]
+
+const Dropdown = styled.div`
+  position: absolute;
+  background: #fff;
+  min-width: 100px;
+  height: fit-content;
+  top: calc(100% + 1px);
+  border: 1px solid ${p => (p.$open ? 'var(--color-blue-alpha)' : '#0000')};
+  border-top: none;
+  left: 0;
+  max-height: ${p => (p.$open ? '200px' : '0')};
+  transition: all 0.5s;
+  overflow: hidden;
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    small {
+      background-color: var(--color-blue);
+      color: #f1f1f1;
+      width: 100%;
+      padding: 2px 4px;
+    }
+    li {
+      display: flex;
+      align-items: center;
+      margin: 0;
+      padding: 8px 10px;
+      height: 25px;
+      button {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 11px;
+        color: #999;
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        background: none;
+        border: none;
+        outline: none;
+        cursor: pointer;
+        text-align: left;
+        &::after {
+          display: flex;
+          content: ' ';
+          width: 5px;
+          height: 5px;
+          background-color: #bbb;
+          border-radius: 50%;
+        }
+      }
+      button[data-selected='true'] {
+        color: var(--color-blue);
+        &::after {
+          background-color: var(--color-blue);
+        }
+      }
+      &:hover {
+        background-color: var(--color-blue-alpha-2);
+      }
+    }
+    li:not(:last-child) {
+      border-bottom: 1px solid #0001;
+    }
+  }
+`
+
+const ModelsDropdown = ({ model, setModel }) => {
+  const [openDropdown, setOpenDropdown] = useState(false)
+  const handleOpen = () => setOpenDropdown(!openDropdown)
+
+  return (
+    <span
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        fontSize: '12px',
+        borderBottom: '1px solid var(--color-blue-alpha)',
+        padding: '3px 3px 3px 8px',
+        gap: '0.5rem',
+        position: 'relative',
+        minWidth: '100px',
+        justifyContent: 'space-between',
+      }}
+    >
+      <button
+        onClick={handleOpen}
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          background: 'none',
+          margin: '0',
+          outline: 'none',
+          padding: '0',
+          border: 'none',
+          width: '100%',
+          height: '100%',
+          cursor: 'pointer',
+          color: 'var(--color-blue)',
+        }}
+        type="button"
+      >
+        <small>{model[2]}</small>
+        <DownOutlined data-modelicon label="GPT-4o" title="Select model" />
+      </button>
+      <Dropdown $open={openDropdown}>
+        {Object.entries(ModelsList).map(([api, list]) => (
+          <ul key={api}>
+            <small>{api}</small>
+            {list.map(({ model: mod, label }) => {
+              const handleSetModel = () => {
+                setModel([api, mod, label])
+                setOpenDropdown(false)
+              }
+
+              return (
+                <li key={label}>
+                  <button
+                    data-selected={model[2] === label}
+                    onClick={handleSetModel}
+                    type="button"
+                  >
+                    {label}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        ))}
+      </Dropdown>
+    </span>
+  )
+}
 
 const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
   // #region REACT Hooks ----------------------------------------------------------------
@@ -335,17 +518,34 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
   const [showChat, setShowChat] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
   const [showSnippetsWindow, setShowSnippetsWindow] = useState(false)
+  const [useRag, setUseRag] = useState(false)
+  const [model, setModel] = useState(['openAi', 'gpt-4o', 'GPT-4o'])
   // #endregion REACT Hooks ----------------------------------------------------------------
 
   // #region GQL Hooks ----------------------------------------------------------------
+
+  const client = useApolloClient()
+
+  // const currentUser = useCurrentUser()
+
   const [getSettings] = useLazyQuery(GET_SETTINGS)
 
   const [updateSettings] = useMutation(UPDATE_SETTINGS)
 
-  const [callOpenAi, { loading, error }] = useLazyQuery(CALL_OPEN_AI, {
-    onCompleted: ({ openAi }) => {
+  const [getGeneratedImages, { data: imageUrls }] = useLazyQuery(
+    GET_IMAGES_URL,
+    {
+      variables: { size: 'medium' },
+    },
+  )
+
+  const [generateImages, { loading: dalleLoading }] =
+    useLazyQuery(GENERATE_IMAGES)
+
+  const [callAiService, { loading, error }] = useLazyQuery(CALL_AI_SERVICE, {
+    onCompleted: async ({ aiService }) => {
       const { message = '', finish_reason: finishReason = '' } =
-        JSON.parse(openAi)
+        JSON.parse(aiService)
 
       if (message.content.startsWith('{')) {
         try {
@@ -358,6 +558,7 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
             content = '',
             insertHtml,
             addTibetan,
+            callDallE,
           } = response
 
           if (resCss || insertHtml || snippet || content || addTibetan) {
@@ -365,36 +566,57 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
             history.current.source.redo = []
           }
 
-          const ctxIsHtmlSrc = selectedCtx.node === htmlSrc
+          const isSE = selectedCtx.node !== htmlSrc
 
-          if (snippet && !ctxIsHtmlSrc) {
+          if (snippet && isSE) {
             addSnippet(selectedCtx.node, snippet)
           } else if (resCss) {
             styleSheetRef.current.textContent = resCss
             setCss(styleSheetRef.current.textContent)
           }
 
-          insertHtml && addElement(selectedNode, insertHtml)
-          /* #tibetan */
-          // addTibetan &&
-          //   (ctxIsHtmlSrc
-          //     ? htmlSrc.querySelectorAll('.tibetan').forEach(
-          //         el =>
-          //           ![...htmlSrc.querySelectorAll('*')]
-          //             .map(e => e.textContent)
-          //             .includes(convertTibetanToENphonethics(el.textContent)) &&
-          //           addElement(el, {
-          //             html: `<p class="aid-snip-tibetan-to-phonetics">${convertTibetanToENphonethics(
-          //               el.textContent,
-          //             )}</p>`,
-          //           }),
-          //       )
-          //     : addElement(selectedNode, {
-          //         html: `<p class="aid-snip-tibetan-to-phonetics">${convertTibetanToENphonethics(
-          //           selectedNode.textContent,
-          //         )}</p>`,
-          //       }))
-          /* #tibetan */
+          insertHtml &&
+            addElement(selectedNode, {
+              ...insertHtml,
+              position: !voidElements.includes(selectedNode.localName)
+                ? insertHtml.position
+                : 'afterend',
+            })
+
+          if (callDallE) {
+            await generateImages({
+              variables: { input: callDallE },
+            }).then(({ data: { generateImages: aiImages } }) => {
+              isSE &&
+                addElement(selectedNode, {
+                  html: `<img class="aid-snip-img-default" src="${aiImages.s3url}" data-imgkey="${aiImages.imageKey}" />`,
+                })
+              client.refetchQueries({
+                include: [GET_IMAGES_URL],
+              })
+            })
+          }
+
+          /**
+           addTibetan &&
+             isSE
+               ? htmlSrc.querySelectorAll('.tibetan').forEach(
+                   el =>
+                     ![...htmlSrc.querySelectorAll('*')]
+                       .map(e => e.textContent)
+                       .includes(convertTibetanToENphonethics(el.textContent)) &&
+                     addElement(el, {
+                       html: `<p class="aid-snip-tibetan-to-phonetics">${convertTibetanToENphonethics(
+                         el.textContent,
+                       )}</p>`,
+                     }),
+                 )
+               : addElement(selectedNode, {
+                   html: `<p class="aid-snip-tibetan-to-phonetics">${convertTibetanToENphonethics(
+                     selectedNode.textContent,
+                   )}</p>`,
+                 }))
+           */
 
           content && (selectedCtx.node.innerHTML = content)
           feedback && setFeedback(feedback)
@@ -421,20 +643,39 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
     },
   })
 
+  const [getImageUrl] = useLazyQuery(GET_IMAGE_URL)
+
+  const [getDocuments, { data: documents }] = useLazyQuery(GET_DOCUMENTS)
+
+  const [createDocument] = useMutation(CREATE_DOCUMENT, {
+    refetchQueries: [GET_DOCUMENTS],
+  })
+
+  const [deleteDocument] = useMutation(DELETE_DOCUMENT, {
+    refetchQueries: [GET_DOCUMENTS],
+  })
+
+  const [getSlicedChunksFromDocument, { loading: slicedChunksLoading }] =
+    useLazyQuery(GET_FILES_FROM_DOCUMENT)
+
+  const [ragSearchQuery, { loading: ragSearchLoading }] =
+    useLazyQuery(RAG_SEARCH_QUERY)
+
   // #endregion GQL Hooks ----------------------------------------------------------------
 
   // #region EFFECTS -----------------------------------------------------------------------
   useEffect(() => {
-    passedSettings && setSettings(merge({}, settings, passedSettings))
-    window.addEventListener('keydown', keyShortcuts)
+    getDocuments()
+    window.addEventListener('keydown', handleKeyboard)
 
     return () => {
-      window.removeEventListener('keydown', keyShortcuts)
+      window.removeEventListener('keydown', handleKeyboard)
     }
-  }, [passedSettings])
+  }, [])
 
   useEffect(() => {
     showPreview && livePreview && updatePreview()
+    if (css) styleSheetRef.current.textContent = css
   }, [htmlSrc, css, passedContent])
 
   useEffect(() => {
@@ -457,7 +698,7 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
   }, [error])
   useEffect(() => {
     const { Icons, ...restSettings } = settings
-
+    getGeneratedImages()
     settings &&
       updateSettings({
         variables: {
@@ -465,19 +706,19 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
         },
       }).then(() => getSettings())
   }, [])
+
   // #endregion EFFECTS -----------------------------------------------------------------------
 
   // #region HANDLERS & HELPERS ----------------------------------------------------------------
 
-  const keyShortcuts = e => {
+  const handleKeyboard = e => {
     const { key, ctrlKey } = e
-    callOn(key, {
+
+    const ctrlKeyHandlers = {
       m: () => {
-        if (!ctrlKey) return
         setShowSnippetsWindow(prev => !prev)
       },
       e: () => {
-        if (!ctrlKey) return
         e.preventDefault()
         setSettings(prev => ({
           ...prev,
@@ -488,15 +729,24 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
         }))
       },
       s: () => {
-        if (!ctrlKey) return
         e.preventDefault()
         saveSession()
       },
+      z: () => {
+        onHistory.apply('undo')
+      },
+      y: () => {
+        onHistory.apply('redo')
+      },
+    }
+
+    callOn(key, {
       Escape: ev => {
         if (!showSnippetsWindow) return
         ev.preventDefault()
         setShowSnippetsWindow(false)
       },
+      ...(ctrlKey ? ctrlKeyHandlers : {}),
     })
   }
 
@@ -511,6 +761,14 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
     if (loading || userPrompt?.length < 2 || !selectedCtx?.node) return
     e?.preventDefault()
 
+    const input = {
+      text: [userPrompt],
+      ...(userImages?.base64Img ? { image_url: [userImages.base64Img] } : {}),
+    }
+
+    const clampedHistory =
+      takeRight(selectedCtx.history, settings.chat.historyMax) || []
+
     const systemPayload = {
       ctx: selectedCtx ?? getCtxBy('node', htmlSrc),
       sheet: styleSheetRef?.current?.textContent,
@@ -520,17 +778,34 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
       snippets: settings.snippetsManager.snippets,
     }
 
-    setFeedback('Just give me a few seconds')
-    callOpenAi({
-      variables: {
-        input: {
-          text: [userPrompt],
-          ...(userImages ? { image_url: [userImages] } : {}),
+    const system = AiDesignerSystem(systemPayload)
+
+    if (useRag) {
+      const {
+        data: { ragSearch },
+      } = await ragSearchQuery({
+        variables: {
+          input,
+          embeddingOptions: { threshold: 0.9, limit: 20 },
+          resultsOnly: true,
         },
-        system: systemGuidelinesV2(systemPayload),
-        history: takeRight(selectedCtx.history, settings.chat.historyMax) || [],
+      })
+
+      const embeddingsContent = JSON.parse(ragSearch).join('\n')
+
+      system.task += `\n\t- 'user' may provide some document fragments to contextualize its queries, you will see that on the context block`
+      system.context += `\n\t- This is the content retrieved from the documents: \nBLOCK DOCUMENTS:\n${embeddingsContent}\nEND BLOCK DOCUMENTS`
+    }
+
+    callAiService({
+      variables: {
+        input,
+        system,
+        history: clampedHistory,
+        model,
       },
     })
+
     selectedCtx.history.push({ role: 'user', content: userPrompt })
   }
 
@@ -556,6 +831,9 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
     updateSelectionBoxPosition()
   }
 
+  const updateImageUrl = async (imagekey, cb) =>
+    getImageUrl({ variables: { imagekey } }).then(cb)
+
   const scrollToSelectedNode = () => {
     selectedCtx?.node &&
       editorContainerRef?.current &&
@@ -564,6 +842,7 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
 
   // #endregion HANDLERS & HELPERS ----------------------------------------------------------------
 
+  // #region COMPONENT -------------------------------------------------------------------------
   return (
     <Root>
       {settings?.snippetsManager?.snippets && (
@@ -575,7 +854,7 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
         <CssAssistantUi>
           <ChatBubble forceHide={showChat} onRight />
           <Assistant
-            loading={loading}
+            loading={loading || ragSearchLoading || dalleLoading}
             onSend={handleSend}
             placeholder="Type here how your article should look..."
           />
@@ -599,6 +878,12 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
               title="Print"
               type="button"
             />
+            <FileSyncOutlined
+              data-inactive={!useRag}
+              onClick={() => setUseRag(!useRag)}
+              title="Use uploaded documents"
+            />
+            <ModelsDropdown model={model} setModel={setModel} />
           </span>
         </CssAssistantUi>
         <CheckBoxes>
@@ -631,7 +916,14 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
       />
       <WindowsContainer>
         {showSnippetsWindow && (
-          <SnippetsManager
+          <Manage
+            chunksLoading={slicedChunksLoading}
+            createDocument={createDocument}
+            deleteDocument={deleteDocument}
+            documents={documents?.getDocuments}
+            getChunks={getSlicedChunksFromDocument}
+            getImageUrl={updateImageUrl}
+            imagesData={imageUrls}
             setShow={setShowSnippetsWindow}
             updatePreview={updatePreview}
           />
@@ -657,23 +949,38 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
             <span>
               CONTENT SELECTION{bookTitle ? `for: "${bookTitle}"` : ':'}
             </span>
-            <button onClick={scrollToSelectedNode} type="button">
-              Selection:{' '}
+            <button
+              onClick={scrollToSelectedNode}
+              style={{
+                border: '1px dashed #0004',
+                color: '#555',
+                cursor: 'pointer',
+              }}
+              title="Scroll to selected element"
+              type="button"
+            >
               {selectedCtx?.node && selectedCtx.node !== htmlSrc
                 ? htmlTagNames[selectedCtx?.tagName]
                 : 'Article'}
             </button>
           </WindowHeading>
-          {loading && <LoadingOverlay />}
-          <OverlayAnimated $loading={loading}>
-            <span>Processing...</span>
+          {(loading || dalleLoading) && <LoadingOverlay />}
+          <OverlayAnimated $loading={loading || dalleLoading}>
+            <span>
+              {(loading && 'Processing...') ||
+                (ragSearchLoading && 'Querying documents...') ||
+                (dalleLoading && 'Generating image...') ||
+                ''}
+            </span>
           </OverlayAnimated>
           <EditorContainer
+            $alignX={!showPreview && showSnippetsWindow}
             $loading={loading}
             onScroll={handleScroll}
             ref={editorContainerRef}
           >
             <Editor
+              getImageUrl={updateImageUrl}
               stylesFromSource={initialPagedJSCSS}
               updatePreview={updatePreview}
             />
@@ -699,6 +1006,7 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
       </WindowsContainer>
     </Root>
   )
+  // #endregion COMPONENT -------------------------------------------------------------------------
 }
 
 export default AiPDFDesigner

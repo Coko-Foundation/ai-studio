@@ -3,7 +3,7 @@ import styled from 'styled-components'
 import { useLazyQuery, useMutation } from '@apollo/client'
 import { takeRight } from 'lodash'
 import PromptsInput from '../component-ai-assistant/PromptsInput'
-import { RAG_SEARCH_QUERY } from '../component-ai-assistant/queries/openAI'
+import { RAG_SEARCH_QUERY } from '../component-ai-assistant/queries/aiService'
 import ChatHistory from '../component-ai-assistant/ChatHistory'
 import { CssAssistantContext } from '../component-ai-assistant/hooks/CssAssistantContext'
 import logoSmall from '../../../static/AI Design Studio-Icon.svg'
@@ -15,6 +15,7 @@ import {
   GET_FILES_FROM_DOCUMENT,
 } from '../component-ai-assistant/queries/documentAndSections'
 import { Files } from './Files'
+import { ragSystem } from '../component-ai-assistant/utils'
 
 const Root = styled.div`
   display: flex;
@@ -119,10 +120,13 @@ const RagTest = () => {
       variables: {
         input: {
           text: [userPrompt],
-          ...(userImages ? { image_url: [userImages] } : {}),
+          ...(userImages?.base64Img
+            ? { image_url: [userImages?.base64Img] }
+            : {}),
         },
         history,
         embeddingOptions: { threshold: 0.9, limit: 20 },
+        system: ragSystem,
       },
     })
   }

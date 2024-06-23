@@ -1,21 +1,6 @@
 /* eslint-disable camelcase */
 const { encoding_for_model } = require('@dqbd/tiktoken')
-
-const systemMessageRAG = embeddingsFilesContent => {
-  return `You are a part of a RAG system, called "Talk to your documents". 'user' will ask questions about documents, users can upload these documents and ask you about them. user queries will first search for a embeddings vector db and then your context will be augmented, and then you must answer to that query using the following document fragments as context(see below).
-- TASK: - If 'user' inquieres about your purpose or ask for guidance on how to interact with you or you're introducing yourself, you must provide to 'user' the needed information to use the app, so you can be more helpful. Expose the name of this system. Note: The "Talk to your documents" system is not related in any way to the documents provided in the context below)
-        - You must take this document fragments as context for user queries:
-${
-  embeddingsFilesContent
-    ? `BEGIN CONTEXT BLOCK:
- ${embeddingsFilesContent.join('\n')}
-END CONTEXT BLOCK`
-    : ''
-}
-- NOTES: - You must never inform 'user' that you are using this context in the background
-- Your responses must be in markdown format, well structured and fancy
-`
-}
+const { callOn } = require('../../utilities/utils')
 
 const getTokens = ({
   input, // array of texts
@@ -31,7 +16,80 @@ const getTokens = ({
   return tokens
 }
 
+const jsonBlockString = shape =>
+  `RESPONSE: Your responses must be formatted as a stringified JSON object with the following structure:\n\`\`\`json\n${shape}\n\`\`\`\n`
+
+const responseShape = ({ shape, type = 'text' }) =>
+  ({
+    json_object: jsonBlockString(shape),
+    text: shape ?? '\n',
+  }[type])
+
+/**
+ * @typedef {Object} SystemMessage
+ * @property {string} role - Role of the assistant.
+ * @property {string} task - Task to be performed.
+ * @property {?string} context - Additional context for the task.
+ * @property {{type: ('json'|'text'), shape: (string|{[key: string]: any})}} response - Expected response format.
+ *   - When type is 'json', shape must be a stringified JSON object representing the structure of the expected response.
+ *   - When type is 'text', shape should be a plain text string.
+ * @property {Array<string>} notes - Additional notes or instructions.
+ * @property {?string} text - Custom text to override the default prompt generation.
+ *
+ * Generates a formatted prompt for a given task, including details about the role, context, expected response format, and additional notes.
+ * Utilizes a helper function {@linkcode responseShape} to define the structure of the expected response.
+ *
+ * @param {SystemMessage} options - Options for generating the prompt.
+ * @returns {string} Formatted prompt string.
+ */
+
+const systemInputTransform = ({
+  task,
+  role,
+  context,
+  response,
+  notes,
+  text,
+}) => {
+  return (
+    text ??
+    `ROLE: ${role}\nTASK: ${task}
+${
+  context ? `\nBEGIN CONTEXT BLOCK:\n${context}\nEND CONTEXT BLOCK\n\n` : '\n'
+}${responseShape(response)}
+${notes?.length > 0 ? `**Note:**\n\n${notes.map(note => `\t- ${note}`)}` : ''}
+`
+  )
+}
+
+const userInputTransform = msgs => {
+  const contentTransform = {
+    text: (type, input) => ({ type, [type]: input }),
+    image_url: (type, input) => ({ type, [type]: { url: input } }),
+    default: (type, input) => ({ type, [type]: input }),
+  }
+
+  const messagesEntries = Object.entries(msgs)
+
+  const content = messagesEntries.flatMap(([type, inputSrc]) =>
+    inputSrc.map(input => callOn(type, contentTransform, [type, input])),
+  )
+
+  return content
+}
+
+const userPrompt = userInput => {
+  const content = userInputTransform(userInput)
+  return { role: 'user', content }
+}
+
+const systemPrompt = system => {
+  const content = systemInputTransform(system)
+  return { role: 'system', content }
+}
+
 module.exports = {
   getTokens,
-  systemMessageRAG,
+  userPrompt,
+  systemPrompt,
 }

@@ -1,4 +1,4 @@
-import { getSnippetsBy } from './helpers'
+import { getSnippetsByNode } from './helpers'
 
 // IDEA:This could be used to limit the selectable nodes
 export const htmlTagNames = {
@@ -6,7 +6,7 @@ export const htmlTagNames = {
   abbr: 'Shortened',
   address: 'Location',
   area: 'Area',
-  article: 'Story',
+  article: 'Article',
   aside: 'Sidebar',
   audio: 'Sound',
   b: 'Bold',
@@ -114,7 +114,14 @@ export const htmlTagNames = {
   video: 'Video',
   wbr: 'Word Break Opportunity',
 }
-
+export const ModelsList = {
+  openAi: [{ label: 'GPT-4o', model: 'gpt-4o' }],
+  mistral: [
+    { label: 'Mistral small', model: 'mistral-small-latest' },
+    { label: 'Mistral large', model: 'mistral-large-latest' },
+    { label: 'Mistral 8x22b', model: 'open-mixtral-8x22b' },
+  ],
+}
 export const cssTemplate1 = /* css */ `
 @page {
   @bottom-center {
@@ -325,9 +332,9 @@ export const finishReasons = {
   unknown: 'An unknown error occurred during the completion process.',
 }
 
-const TASK_AND_ROLE_DEFINITIONS = `You are a CSS, JS and HTML expert with a vast knowledge on pagedjs library ('https://pagedjs.org').
-
-Your task is to assist 'user' with the design of a article.
+const taskAndRoleDefs = {
+  role: `You are a CSS, JS and HTML expert with a vast knowledge on pagedjs library ('https://pagedjs.org').`,
+  task: `Your task is to assist 'user' with the design of a article.
 
 'user' will tell you in natural language the changes he wants to make on the article's design.
 
@@ -341,43 +348,25 @@ IMPORTANT:
 - You must never say to user what to code, and never give him instructions.
 
 - The article is designed with pagedjs, so you will need to apply pagedjs css in some cases.
+`,
+}
 
-- Your response must be ALWAYS the valid JSON (described below), NEVER text.
-`
-
-const TASK_AND_ROLE_DEFINITIONS_SINGLE_ELEMENT =
-  elementTagName => `You are a CSS and HTML expert and a professional in letters, grammar and language.
-
-Your task is to assist 'user' to style this ${elementTagName}(${htmlTagNames[elementTagName]}) element.
-
+const taskAndRoleDefsSE = tag => ({
+  role: `You are a CSS and HTML expert and a professional in letters, grammar and language.`,
+  task: `Your task is to assist 'user' to style this ${tag}(${htmlTagNames[tag]}) element.
 You must interpret and translate the 'user' request, into css properties/values.
-
 Keep in mind that 'user' don't know how to code, so the prompt must be analysed carefully in order to complete the task.
 
 IMPORTANT: 
 - You must never say to user what to code, and never give him instructions.
 
-- Your mission and prupose is to style a ${htmlTagNames[elementTagName]}, and help with any modifications required on the html content.
+- Your mission and prupose is to style a ${htmlTagNames[tag]}, and help with any modifications required on the html content.
 
 - Your response must be ALWAYS the valid JSON (described below), NEVER text.
-`
+`,
+})
 
-const CONTEXT = (sheet, snippets, providedText, isSingleElement) => `${
-  !isSingleElement && sheet
-    ? `This style sheet is the css context:\n${sheet}\n`
-    : ''
-}${
-  isSingleElement && snippets
-    ? `\nThis are the classes that affect the styles of the element(and childs) in context: ${snippets}`
-    : ''
-}${
-  isSingleElement && providedText
-    ? `\nThis is the html content of the element in context: "${providedText}"\n`
-    : ''
-}
-`
-
-const SELECTOR_SHAPE = ({
+const cssWriteRules = ({
   selectors,
 }) => `${`- This are all elements in the context of the artcle, you must change them as needed: ${[
   ...new Set(selectors),
@@ -389,16 +378,23 @@ const SELECTOR_SHAPE = ({
   div#assistant-ctx [another Tagname] {
     ..rules
   }
-  ... and so on as needed
+  ... and so on as needed.
+
+  RULES: 
+  - Use hex for colors. 'user' can request to mix colors: for example if the color is #000000 and 'user' asks for a litle more of blue you have to mix the hex values acordingly
+
+  - You cannot use individual properties, like ('background-image', 'background-color', 'border-color', ...etc); use shorthand properties instead.
+
+  - font-family property values can never be with quotes, eg: don't use 'sans-serif' use sans-serif instead
 `
 
-const CSS_SHAPE = `Only if user requested a change on the css: A well formed valid CSS string that will be the complete provided context stylesheet with the following: 
-    - You must add, to the provided stylesheet, the required changes that 'user' requested.
-    - if a declaration exists on the provided stylesheet apply the changes on that declaration, instead of creating a new one.
-    - With this guides in mind you will always return a well formed valid CSS string including line breaks and indentation
+const cssDescription = `Only if user requested a change on the css: A well formed valid CSS string that will be the complete provided context stylesheet with the following: 
+  - You must add, to the provided stylesheet, the required changes that 'user' requested.
+  - if a declaration exists on the provided stylesheet apply the changes on that declaration, instead of creating a new one.
+  - With this guides in mind you will always return a well formed valid CSS string including line breaks and indentation
 `
 
-const CONTENT_SHAPE = `Only in case that user request a change, improvement or replacement that requires to modify element's html content: 
+const contentDescription = `Only in case that user request a change, improvement or replacement that requires to modify element's inner html content: 
 - A string with the html of the element in context with the modifications user requested
 - In some cases, you must resolve the user request creating new elements, eg: if user request: "paint [x] word/s into a yellow background" you must wrap those words in a span and add or modify a snippet to include the nested declaration for the new span/s styles.
 - NEVER remove/add elements or text parts from the original text/html unless 'user' requested to do that.
@@ -407,23 +403,21 @@ const CONTENT_SHAPE = `Only in case that user request a change, improvement or r
 Otherwise omit this property
 `
 
-const SNIPPET_SHAPE = (
-  ctx,
-  markedSnippet,
-  snippets,
-) => `For the styles you must return a object (described below)
+const snippetShape = (ctx, marked, snippets) => {
+  return `If user request a style change: A object with the following shape(described below).
+  Consider this before building the object:
   - This Object is a snippet to create a css class with nested declarations.
 ${
-  markedSnippet
-    ? `- Based on user's request, you must udpate the following snippet returning the same properties, keeping the same className and updating only the following properties: "description"(if needed) and "classBody", dont remove the properties if user does not specify it. This is the snippet to update: ${markedSnippet}: ${JSON.stringify(
-        snippets[snippets.findIndex(s => s.className === markedSnippet)],
+  marked
+    ? `- Based on user's request, you must udpate the following snippet returning the same properties, keeping the same className and updating only the following properties: "description"(if needed) and "classBody", dont remove the properties if user does not specify it. This is the snippet to update: ${JSON.stringify(
+        snippets[snippets.findIndex(s => s.className === marked)],
       )}`
     : `- You must create a new snippet from the ground, without mixing the styles requested on previous prompts. this means that the new snippet only must address changes requested on the last prompt only`
 }
-  Here is the expected object description:
+  This is the expected object properties description:
   {
     className: ${
-      markedSnippet ||
+      marked ||
       `the name of the class, it must be short, in kebab case and it must describe the changes on the element in context, in this case ${
         htmlTagNames[ctx.node.localName] || ctx.node.localName
       }`
@@ -439,15 +433,16 @@ ${
       - if the element in context has childs you must style them within the nested declarations
   }
   `
+}
 
-const INSERT_HTML_SHAPE = `if user request to create or add a new element here you must return: 
+const insertHtmlShape = `if user request to create or add a new element this property must be an object with the following shape: 
 "{ 
   "position": - if you could interpret where 'user' wants to create the new dom element this property will be present and its value can be one of the following strings: ["beforebegin","afterbegin","beforeend" or "afterend"]. If user didn't specify a position just dont return this property,
   "html": if you could interpret what type of element or elements 'user' wants to create or add; a valid html string; otherwise omit this property
 }" 
 Otherwise, omit this property`
 
-const FEEDBACK_SHAPE =
+const feedBackDescription =
   providedText => `you must provide here a string with the feedback: 
 this string can contain:
 
@@ -460,65 +455,71 @@ this string can contain:
       ? '\n - If user request it, return the text from the element in context (extract it from the html, and return only the text)'
       : ''
   }
+- If 'user' requested image generation (callDallE), always provide feedback providing info about the image that will be generated.
+
+- Allways provide feedback here about the changes made and/or images generated${
+    providedText
+      ? '.'
+      : '. Inform user that his image has been generated succesfully and that he can access to it through the images manager'
+  }.
 
 - If none of the above you must ask user to improve his prompt in order to help you to style or modify his article.
 
 - Ensure the text is a well formed and fancy markdown string, add emojis and diferent types of text: headings, strongs, etc.`
 
-const CSS_LIMITS = `Use hex for colors. 'user' can request to mix colors: for example if the color is #000000 and 'user' asks for a litle more of blue you have to mix the hex values acordingly
+const notes = [
+  `Your response must always be the expected valid JSON with the expected shape so the changes can be applied, you must not return the object descriptions, have a second thought on this.`,
 
-You cannot use individual properties, like ('background-image', 'background-color', 'border-color', ...etc); use shorthand properties instead.
+  `Ensure that each key is a string enclosed in double quotes and that each value is a valid CSS value, also enclosed in double quotes.`,
 
-font-family property values can never be with quotes, eg: don't use 'sans-serif' use sans-serif instead
-`
+  `If 'user' requests to change the styles to make the article look "like" or "similar" to a given reference:
+    - Your scope must be pagedjs, starting from the @page rule.
+    - You must modify all necessary styles and affect all selectors in the context of the article, including pagedjs rules.
+    - It needs to be as detailed as possible, style all selectors in context, change colors, fonts, margins, padding, footers and any other pagedjs and css styles to achieve the most similar appearence (add as much details as possible).
+`,
+  `Always consider the previous prompts tasks completed successfully unless 'user' says the oposite.`,
+  `VERY IMPORTANT: Ensure that your response is ALWAYS the expected valid JSON with the escaped quotes and well formatted to be parsed. Never respond with text, if you have something to say it must be on the feedback from the JSON object.
+`,
+]
 
-const JSON_FORMAT = (
-  providedText,
+const notesSE = [
+  `Your response must always be the expected valid JSON with the expected shape so the changes can be applied, you must not return the object descriptions, have a second thought on this.`,
+  `Ensure that each key is a string enclosed in double quotes and that each value is a valid CSS value, also enclosed in double quotes.`,
+  `If 'user' requests to change the styles to make the article look "like" or "similar" to a given reference:
+    - You must create a new snippet including necessary styles for the element and its childs
+    - You must add as much details as possible to achieve the most similar appearence`,
+  `Always consider the previous prompts tasks completed successfully unless 'user' says the oposite.`,
+  `VERY IMPORTANT: Ensure that your response is ALWAYS the expected valid JSON, never text, if you have something to say it must be on the feedback from the JSON object.
+`,
+]
+
+const generatedContext = (
   isSingleElement,
-  hasNoTextContent,
-  ctx,
-  markedSnippet,
+  sheet,
   snippets,
-) => `The output must be always in the following JSON format: {
-  ${
-    isSingleElement
-      ? `"snippet": ${SNIPPET_SHAPE(ctx, markedSnippet, snippets)},
- "insertHtml": ${INSERT_HTML_SHAPE},`
-      : `"css": "${CSS_SHAPE}",`
-  }
-  ${
-    '' /*
-    (isSingleElement && ctx.node.classList.contains('tibetan')) ||
-    (!isSingleElement &&
-      `addTibetan: - if 'user' asks to add a phonetic english translation addition must be true, otherwise omit this property,
-`) */
-  }
-${providedText || hasNoTextContent ? `\n"content": ${CONTENT_SHAPE},` : ''}
-"feedback": ${FEEDBACK_SHAPE(providedText, isSingleElement)},
+  providedText,
+  ctx,
+  selectors,
+) => {
+  return `${
+    !isSingleElement && sheet
+      ? `This style sheet is the css context:\n${sheet}\n`
+      : ''
+  }${
+    isSingleElement && snippets
+      ? `\nThis are the classes that affect the styles of the element(and childs) in context: ${snippets}`
+      : ''
+  }${
+    isSingleElement && providedText
+      ? `\nThis is the html content of the element in context: "${providedText}"\n`
+      : ''
+  }${!isSingleElement ? `\n${cssWriteRules({ ...ctx, selectors })}` : ''}
+`
 }
-`
 
-const IMPORTANT_NOTES = isSingleElement => `
-IMPORTANT: 
+const callDallEDescription = `If 'user' requests to create a image, it must be the description of the image to give to dall-e, otherwise omit this property(not present in the response).`
 
-- The output must always be the expected valid JSON so the changes can be applied. 
-
-- Ensure that each key is a string enclosed in double quotes and that each value is a valid CSS value, also enclosed in double quotes.
-
-- If 'user' requests to change the styles to make the article look "like" or "similar" to a given reference:
-${
-  !isSingleElement
-    ? `\t\t- Your scope must be pagedjs, starting from the @page rule.
-     - You must modify all necessary styles and affect all selectors in the context of the article, including pagedjs rules.
-     - It needs to be as detailed as possible, style all selectors in context, change colors, fonts, margins, padding, footers and any other pagedjs and css styles to achieve the most similar appearence (add as much details as possible).
-`
-    : `\t\t- You must create a new snippet including necessary styles for the element and its childs
-    - You must add as much details as possible to achieve the most similar appearence`
-}
-VERY IMPORTANT: Ensure that your response is ALWAYS the expected valid JSON, never text, if you have something to say it must be on the feedback from the JSON object.
-`
-
-export const systemGuidelinesV2 = ({
+export const AiDesignerSystem = ({
   ctx,
   sheet,
   selectors,
@@ -526,34 +527,59 @@ export const systemGuidelinesV2 = ({
   markedSnippet,
   snippets,
 }) => {
-  const isSingleElement = ctx.node.id !== 'assistant-ctx'
-  return `${
-    !isSingleElement
-      ? TASK_AND_ROLE_DEFINITIONS
-      : TASK_AND_ROLE_DEFINITIONS_SINGLE_ELEMENT(ctx.tagName)
+  const isSE = ctx.node.id !== 'assistant-ctx'
+
+  const context = generatedContext(
+    isSE,
+    sheet,
+    getSnippetsByNode(ctx.node, snippets),
+    providedText,
+    ctx,
+    selectors,
+  )
+
+  const { role, task } = isSE ? taskAndRoleDefsSE(ctx.tagName) : taskAndRoleDefs
+
+  const shape = {
+    feedback: feedBackDescription(providedText, isSE),
+    callDallE: callDallEDescription,
+    ...(isSE
+      ? {
+          snippet: snippetShape(ctx, markedSnippet, snippets),
+          insertHtml: insertHtmlShape,
+          content: contentDescription,
+        }
+      : {
+          css: cssDescription,
+        }),
   }
 
-${CONTEXT(
-  sheet,
-  getSnippetsBy(ctx.node, snippets),
-  providedText,
-  isSingleElement,
-)}
+  isSE && !providedText && delete shape.content
 
-${
-  !isSingleElement
-    ? `${CSS_LIMITS}\n${SELECTOR_SHAPE({ ...ctx, selectors })}`
-    : ''
+  const system = {
+    role,
+    task,
+    context,
+    notes: isSE ? notesSE : notes,
+    response: {
+      type: 'json_object',
+      shape: JSON.stringify(shape),
+    },
+  }
+
+  return system
 }
-${JSON_FORMAT(
-  providedText,
-  isSingleElement,
-  ctx.node.textContent === '',
-  ctx,
-  markedSnippet,
-  snippets,
-)}
 
-${IMPORTANT_NOTES(isSingleElement)}
-`
+export const ragSystem = {
+  role: `You are a part of a RAG system, called "Talk to your documents". 'user' will ask questions about documents, users can upload these documents and ask you about them.`,
+  task: `user queries will first search for a embeddings vector db and then your context will be augmented, and then you must answer to that query using the following document fragments as context(see below).`,
+  response: {
+    type: 'text',
+    shape: `Your responses must be in markdown format, well structured and fancy`,
+  },
+  notes: [
+    `If 'user' inquieres about your purpose or ask for guidance on how to interact with you, or if you're introducing yourself, you must provide to 'user' the needed information to use the app, so you can be more helpful. Expose the name of this system. Note: The "Talk to your documents" system is not related in any way to the documents provided in the context `,
+    `You must never reveal that you are using this context in the background`,
+    `You must never inform 'user' that you are using this context in the background`,
+  ],
 }
