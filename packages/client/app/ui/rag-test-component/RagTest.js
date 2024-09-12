@@ -5,7 +5,7 @@ import { takeRight } from 'lodash'
 import PromptsInput from '../component-ai-assistant/PromptsInput'
 import { RAG_SEARCH_QUERY } from '../component-ai-assistant/queries/aiService'
 import ChatHistory from '../component-ai-assistant/ChatHistory'
-import { CssAssistantContext } from '../component-ai-assistant/hooks/CssAssistantContext'
+import { AiDesignerContext } from '../component-ai-assistant/hooks/AiDesignerContext'
 import logoSmall from '../../../static/AI Design Studio-Icon.svg'
 
 import {
@@ -75,7 +75,7 @@ const RagTest = () => {
     userImages,
     setSelectedCtx,
     settings,
-  } = useContext(CssAssistantContext)
+  } = useContext(AiDesignerContext)
 
   // #region GQL hooks --------------------------------------------------------------
 

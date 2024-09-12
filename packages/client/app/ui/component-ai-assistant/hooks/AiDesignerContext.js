@@ -1,7 +1,8 @@
 /* eslint-disable react/jsx-no-constructed-context-values */
 /* eslint-disable no-param-reassign */
 import React, { createContext, useMemo, useRef, useState } from 'react'
-import { merge, takeRight } from 'lodash'
+import { debounce, isString, merge, takeRight, uniqueId } from 'lodash'
+import { uuid } from '@coko/client'
 import {
   callOn,
   safeCall,
@@ -15,6 +16,7 @@ import {
   RefreshIcon,
   newSnippet,
   saveToLs,
+  onEntries,
 } from '../utils'
 
 const defaultSettings = {
@@ -25,6 +27,8 @@ const defaultSettings = {
   editor: {
     contentEditable: true,
     enablePaste: true,
+    displayStyles: true,
+    enableSelection: true,
     selectionColor: {
       bg: 'var(--color-blue-alpha-2)',
       border: 'var(--color-blue-alpha-1)',
@@ -88,12 +92,15 @@ const defaultSettings = {
   chat: {
     historyMax: 6,
   },
+  preview: {
+    livePreview: true,
+  },
 }
 
-export const CssAssistantContext = createContext()
+export const AiDesignerContext = createContext()
 
 // eslint-disable-next-line react/prop-types
-export const CssAssistantProvider = ({ children }) => {
+export const AiDesignerProvider = ({ children }) => {
   // #region HOOKS ----------------------------------------------------------------
   const context = useRef([])
   const styleSheetRef = useRef(null)
@@ -104,22 +111,57 @@ export const CssAssistantProvider = ({ children }) => {
   })
 
   const selectionBoxRef = useRef(null)
+  const previewScrollTopRef = useRef(0)
+  const promptRef = useRef(null)
+  const editorContainerRef = useRef(null)
+  const previewRef = useRef(null)
 
   const [selectedCtx, setSelectedCtx] = useState([])
   const [selectedNode, setSelectedNode] = useState(null)
 
   const [htmlSrc, setHtmlSrc] = useState(null)
   const [css, setCss] = useState(null)
-  const [passedContent, setPassedContent] = useState('')
+  const [editorContent, setEditorContent] = useState('')
   const [markedSnippet, setMarkedSnippet] = useState('')
 
   const [feedback, setFeedback] = useState('')
 
   const [settings, setSettings] = useState(defaultSettings)
 
-  const promptRef = useRef(null)
   const [userImages, setUserImages] = useState('')
   const [userPrompt, setUserPrompt] = useState('')
+  const [waxContext, setWaxContext] = useState({})
+  const [editorKey, setEditorKey] = useState(uniqueId('key'))
+
+  // const [userInput, setUserInput] = useState({
+  //   text: [''],
+  //   image_url: [{ base64Img: '', src: '' }],
+  //   useRag: false,
+  //   model: ['openAi', 'gpt-4o', 'GPT-4o'],
+  // })
+
+  const [layout, setLayout] = useState({
+    preview: true,
+    editor: true,
+    chat: false,
+    input: true,
+    settings: false,
+  })
+
+  const [tools, setTools] = useState({
+    dropper: { active: false, data: {} },
+    brush: { active: true, data: {} },
+  })
+
+  const updateLayout = updateObjectState(setLayout)
+
+  const mutateSettings = updateObjectStateFromKey(setSettings)
+
+  const updateTools = updateObjectStateFromKey(setTools)
+
+  const getCtxNode = (dom = document) =>
+    dom.querySelector(`[data-aidctx="${selectedCtx.dataRef}"]`)
+
   // #endregion HOOKS ----------------------------------------------------------------
 
   // #region CONTEXT ----------------------------------------------------------------
@@ -140,8 +182,8 @@ export const CssAssistantProvider = ({ children }) => {
     return { selector, tagName, classNames }
   }
 
-  const newCtx = (node, parent, snippets = {}, addSelector = true) => {
-    const { selector, tagName } = makeSelector(node, parent)
+  const newCtx = (node, parent) => {
+    const { tagName } = makeSelector(node, parent)
 
     const dataRef = safeId(
       'aid-ctx',
@@ -150,17 +192,14 @@ export const CssAssistantProvider = ({ children }) => {
 
     node.setAttribute('data-aidctx', dataRef)
     return {
-      selector: addSelector ? selector : '',
       node,
       dataRef,
       tagName,
-      snippets,
       history: [],
     }
   }
 
   const addToCtx = ctx => {
-    if (ctx.selector && getCtxBy('selector', ctx.selector)) return false
     context.current = [...context.current, ctx]
     return ctx
   }
@@ -170,22 +209,54 @@ export const CssAssistantProvider = ({ children }) => {
 
     const ctxProps = {
       node: node => context.current[method](ctx => ctx.node === node),
-      selector: selector =>
-        context.current[method](ctx => ctx.selector === selector),
       tagName: tag => context.current[method](ctx => ctx.tagName === tag),
       dataRef: data => context.current[method](ctx => ctx.dataRef === data),
-      snippet: snippet => context.current[method](ctx => ctx.snippets[snippet]),
       default: () => context.current[method](ctx => ctx),
     }
 
     return callOn(by, ctxProps, [prop])
   }
 
+  const addAllNodesToCtx = dom => {
+    const ctxsInDom = []
+
+    const traverseNode = node => {
+      const ctx = node.dataset.aidctx || ''
+
+      if (!ctx) {
+        const newAdded = addToCtx(newCtx(node))
+        ctxsInDom.push(newAdded.dataRef)
+      } else if (!ctxsInDom.includes(ctx)) {
+        ctxsInDom.push(node.dataset.aidctx)
+      } else {
+        const newAdded = addToCtx(newCtx(node))
+        ctxsInDom.push(newAdded.dataRef)
+      }
+
+      const childs = [...node.children]
+      childs && childs.forEach(child => traverseNode(child))
+    }
+
+    traverseNode(dom.body)
+  }
+
+  const waxRefresh = () => {
+    const editorContainer = editorContainerRef?.current
+    if (!editorContainer) return
+    const scrollPos = editorContainer.scrollTop
+    setEditorKey(uuid())
+    debounce(() => {
+      setSelectedNode(getCtxNode())
+      updateSelectionBoxPosition()
+      editorContainer.scrollTo({ top: scrollPos, behavior: 'instant' })
+    }, 100)()
+  }
+
   const updateCtxNodes = () => {
     htmlSrc &&
       context.current.forEach(ctx => {
         if (ctx.node !== htmlSrc && !ctx.node) {
-          const node = htmlSrc.querySelector(`[data-aidctx = ${ctx.dataRef}]`)
+          const node = getCtxNode(htmlSrc)
           ctx.node = node
           ctx.tagName = node.localName || node.tagName?.toLowerCase()
         }
@@ -218,26 +289,35 @@ export const CssAssistantProvider = ({ children }) => {
     return document.getElementById('css-assistant-scoped-styles')
   }
 
-  const updateSelectionBoxPosition = (yOffset = 10, xOffset = 10) => {
-    if (selectedNode !== htmlSrc) {
-      if (selectedNode && selectionBoxRef?.current) {
-        const { top, left, height, width } =
-          selectedNode.getBoundingClientRect()
+  const updateSelectionBoxPosition = debounce((yOffset = 10, xOffset = 10) => {
+    const node = document.querySelector(
+      `[data-aidctx="${selectedCtx.dataRef}"]`,
+    )
 
+    if (selectedCtx.node !== htmlSrc && settings.editor.enableSelection) {
+      const { top, left, height, width } = node?.getBoundingClientRect() ?? {}
+
+      if (!left && !top) return
+
+      if (node && selectionBoxRef?.current) {
         const parent = selectionBoxRef?.current?.parentNode
         const { left: pLeft, top: pTop } = parent.getBoundingClientRect()
 
         setInlineStyle(selectionBoxRef.current, {
           opacity: 1,
-          left: `${parent.scrollLeft + left - pLeft - xOffset}px`,
+          left: `${Math.floor(parent.scrollLeft + left - pLeft - xOffset)}px`,
           top: `${Math.floor(parent.scrollTop + top - pTop - yOffset)}px`,
           width: `${width + xOffset * 2}px`,
           height: `${height + yOffset * 2}px`,
           zIndex: '9',
         })
       }
-    } else selectionBoxRef.current.style.opacity = 0
-  }
+    } else {
+      selectionBoxRef?.current &&
+        selectedCtx.node === htmlSrc &&
+        (selectionBoxRef.current.style.opacity = 0)
+    }
+  }, 50)
 
   const saveSession = () => {
     saveToLs(
@@ -255,11 +335,11 @@ export const CssAssistantProvider = ({ children }) => {
     addRegistry: (
       regKey,
       registry = {
-        css: styleSheetRef.current.textContent,
-        content: htmlSrc.innerHTML,
+        css,
+        content: editorContent,
       },
     ) => {
-      if (!registry) return
+      if (!registry.content || !css) return
       const { source } = history.current
 
       const newRegistry = {
@@ -276,12 +356,13 @@ export const CssAssistantProvider = ({ children }) => {
       const lastRegistry = source[regKey].pop()
 
       onHistory.addRegistry(regKey === 'undo' ? 'redo' : 'undo', {
-        css: styleSheetRef.current.textContent,
-        content: htmlSrc.innerHTML,
+        css,
+        content: editorContent,
       })
 
-      styleSheetRef.current.textContent = lastRegistry.css
-      setPassedContent(lastRegistry.content)
+      styleSheetRef?.current &&
+        (styleSheetRef.current.textContent = lastRegistry.css)
+      setEditorContent(lastRegistry.content)
       setCss(lastRegistry.css)
     },
   }
@@ -325,15 +406,12 @@ export const CssAssistantProvider = ({ children }) => {
 
       const removeSnip = name => {
         const index = updatedSnippets.findIndex(s => s.className === name)
-
         updatedSnippets.splice(index, 1)
       }
 
-      if (typeof snippetName === 'string') {
-        removeSnip(snippetName)
-      } else if (Array.isArray(snippetName)) {
-        snippetName.forEach(name => removeSnip(name))
-      }
+      isString(snippetName)
+        ? removeSnip(snippetName)
+        : Array.isArray(snippetName) && snippetName.forEach(removeSnip)
 
       setSettings(prev => {
         return merge(
@@ -346,7 +424,7 @@ export const CssAssistantProvider = ({ children }) => {
         n.classList.remove(`aid-snip-${snippetName}`)
       })
     } else {
-      selectedNode.classList.remove(`aid-snip-${snippetName}`)
+      getCtxNode().classList.remove(`aid-snip-${snippetName}`)
     }
   }
 
@@ -425,19 +503,21 @@ export const CssAssistantProvider = ({ children }) => {
   }, [css, htmlSrc, feedback, userPrompt, userImages])
 
   return (
-    <CssAssistantContext.Provider
+    <AiDesignerContext.Provider
       value={{
         ...dom,
         ...ctx,
         ...chatGpt,
+        layout,
+        updateLayout,
         addToCtx,
         getCtxBy,
         newCtx,
         clearHistory,
         updateCtxNodes,
-        passedContent,
+        editorContent,
         selectionBoxRef,
-        setPassedContent,
+        setEditorContent,
         updateSelectionBoxPosition,
         deleteLastMessage,
         onHistory,
@@ -453,9 +533,48 @@ export const CssAssistantProvider = ({ children }) => {
         updateSnippetBody,
         updateSnippetName,
         saveSession,
+        waxContext,
+        setWaxContext,
+        setEditorKey,
+        editorKey,
+        addAllNodesToCtx,
+        waxRefresh,
+        previewScrollTopRef,
+        previewRef,
+        editorContainerRef,
+        mutateSettings,
+        getCtxNode,
+        updateTools,
+        tools,
       }}
     >
       {children}
-    </CssAssistantContext.Provider>
+    </AiDesignerContext.Provider>
   )
+}
+
+function updateObjectStateFromKey(stateDispatcher) {
+  return (setting, value, cancel) => {
+    stateDispatcher(prev => {
+      const temp = { ...prev }
+      temp[setting] = { ...(temp[setting] || {}), ...value }
+      cancel?.length > 0 &&
+        cancel.forEach(
+          tool => tool !== setting && temp[tool] && (temp[tool].active = false),
+        )
+      return temp
+    })
+  }
+}
+
+function updateObjectState(stateDispatcher) {
+  return options => {
+    stateDispatcher(prev => {
+      const temp = { ...prev }
+      onEntries(options, (k, v) => {
+        temp[k] = v
+      })
+      return temp
+    })
+  }
 }

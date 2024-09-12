@@ -1,24 +1,25 @@
+/* eslint-disable jsx-a11y/label-has-associated-control */
+/* eslint-disable camelcase */
 /* eslint-disable react/prop-types */
 /* stylelint-disable no-descending-specificity */
 // #region IMPORTS ----------------------------------------------------------------
-import React, { useContext, useEffect, useRef, useState } from 'react'
+import React, { useContext, useEffect, useState } from 'react'
 import styled, { keyframes } from 'styled-components'
 import {
   DeleteOutlined,
   DownOutlined,
   FileSyncOutlined,
   PrinterOutlined,
+  PictureOutlined,
 } from '@ant-design/icons'
 
-import { takeRight } from 'lodash'
+import { debounce, takeRight } from 'lodash'
 import { useApolloClient, useLazyQuery, useMutation } from '@apollo/client'
-// import { useCurrentUser } from '@coko/client'
-import Editor from './components/Editor'
-import PromptsInput from './PromptsInput'
+import PromptsInput from '../ui/component-ai-assistant/PromptsInput'
 import {
   srcdoc,
   initialPagedJSCSS,
-  htmlTagNames,
+  // htmlTagNames,
   cssTemplate1,
   setScrollFromPercent,
   getScrollPercent,
@@ -30,41 +31,55 @@ import {
   SnippetIcon,
   getNodes,
   ModelsList,
-} from './utils'
-import SelectionBox from './SelectionBox'
-import { CssAssistantContext } from './hooks/CssAssistantContext'
-import ChatBubble from './ChatBubble'
-import ChatHistory from './ChatHistory'
-import SettingsMenu from './components/SettingsMenu'
-import { Manage } from './components/Management'
+  parseContent,
+  filterKeys,
+  safeParse,
+} from '../ui/component-ai-assistant/utils'
+import SelectionBox from '../ui/component-ai-assistant/SelectionBox'
+import { AiDesignerContext } from '../ui/component-ai-assistant/hooks/AiDesignerContext'
+import ChatHistory from '../ui/component-ai-assistant/ChatHistory'
+import SettingsMenu from '../ui/component-ai-assistant/components/SettingsMenu'
+import { Manage } from '../ui/component-ai-assistant/components/WaxManagement'
 import {
   GENERATE_IMAGES,
   CALL_AI_SERVICE,
   GET_IMAGES_URL,
   GET_IMAGE_URL,
   RAG_SEARCH_QUERY,
-} from './queries/aiService'
-import { GET_SETTINGS, UPDATE_SETTINGS } from './queries/settings'
+} from '../ui/component-ai-assistant/queries/aiService'
+import {
+  GET_SETTINGS,
+  UPDATE_SETTINGS,
+} from '../ui/component-ai-assistant/queries/settings'
 import {
   CREATE_DOCUMENT,
   DELETE_DOCUMENT,
   GET_DOCUMENTS,
   GET_FILES_FROM_DOCUMENT,
-} from './queries/documentAndSections'
+} from '../ui/component-ai-assistant/queries/documentAndSections'
+import WaxEditor from '../ui/component-ai-assistant/components/WaxEditor'
+import WaxLogo from '../../static/waxdesignerwhite.svg'
+import Toolbar from '../ui/component-ai-assistant/components/Toolbar'
+
 // #endregion IMPORTS ----------------------------------------------------------------
 
 // #region STYLEDS
 const Assistant = styled(PromptsInput)`
-  border-bottom: none;
+  border: none;
   border-radius: 0;
-  border-top: none;
-  margin: 10px 0;
-  padding: 0 10px;
-  width: 480px;
+  margin: 0;
+  padding: 0px 5px;
+  width: 100%;
+  height: 100%;
+
+  textarea {
+    /* min-height: 50px; */
+  }
 
   svg {
     height: 15px;
     width: 15px;
+    fill: var(--color-blue);
   }
 `
 
@@ -82,13 +97,49 @@ const editorLoadingAnim = keyframes`
   }
 `
 
-const CssAssistantUi = styled.div`
+const PromptBox = styled.div`
   align-items: center;
   display: flex;
-  gap: 1rem;
-  justify-content: space-between;
-  padding: 0 5px;
+  background: linear-gradient(#fff, #fff) padding-box,
+    linear-gradient(
+        90deg,
+        var(--color-blue),
+        var(--color-orange),
+        var(--color-yellow),
+        var(--color-green)
+      )
+      border-box;
 
+  gap: 1rem;
+  border: 3px solid transparent;
+  flex-direction: column;
+  box-shadow: 0 0 4px #0004, inset 0 0 2px #000a;
+  justify-content: space-between;
+  padding: 8px;
+  position: absolute;
+  overflow: hidden;
+  border-radius: 15px;
+  bottom: 15px;
+  transition: all 0.5s;
+  width: ${p => {
+    if (p.$showChat) return 'calc(25% - 40px)'
+    if (p.$bothEditors) return '34%'
+    return '50%'
+  }};
+  left: ${p => {
+    if (p.$showChat) return '70px'
+    return p.$bothEditors ? '10%' : '26.5%'
+  }};
+
+  > :first-child {
+    align-items: center;
+  }
+
+  &[data-collapsed='true'] {
+    bottom: -200px;
+    opacity: 0;
+    pointer-events: none;
+  }
   > :last-child {
     align-items: center;
     color: #00495c;
@@ -97,15 +148,22 @@ const CssAssistantUi = styled.div`
 
     svg {
       color: var(--color-blue);
-      height: 15px;
-      width: 15px;
+      height: 18px;
+      width: 18px;
       transition: all 0.3s;
+
+      &:hover {
+        transform: translateY(-3px);
+      }
     }
     span.anticon {
       padding: 1px 5px;
     }
     span[data-inactive='true'] svg {
       color: #bbb;
+    }
+    span[data-inactive='false'] svg {
+      color: var(--color-green);
     }
     span[data-modelicon='true'] svg {
       width: 8px;
@@ -116,14 +174,15 @@ const CssAssistantUi = styled.div`
       margin-left: 0.3rem;
     }
   }
+  z-index: 999;
 `
 
 const StyledHeading = styled.div`
   --snippet-icon: var(--color-blue);
-  --snippet-icon-st: #fff;
+  --snippet-icon-st: #fff0;
+  color: var(--color-blue);
 
   align-items: center;
-  background-color: #fff;
   border-bottom: 1px solid #0004;
   display: flex;
   flex-direction: row;
@@ -135,8 +194,19 @@ const StyledHeading = styled.div`
   width: 100%;
   z-index: 999999999;
 
+  > :first-child {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 71px;
+  }
+
+  p,
+  strong {
+    text-shadow: 0 0 2px #0004;
+  }
+
   button > svg {
-    color: var(--color-blue);
     height: 20px;
     width: 20px;
   }
@@ -165,8 +235,6 @@ const Root = styled.div`
   --color-green-alpha-2: #6fab6a11;
   --color-blue-alpha-2: #21799e11;
 
-  border: 1px solid #0002;
-  border-radius: 0 8px 8px;
   display: flex;
   flex-direction: column;
   height: 100vh;
@@ -193,18 +261,26 @@ const Root = styled.div`
   }
 `
 
+const Logo = styled.img`
+  filter: drop-shadow(0 0 2px #0006);
+  height: 50px;
+`
+
 const EditorContainer = styled.div`
   background: whitesmoke;
   display: flex;
   justify-content: ${p => (!p.$alignX ? 'center' : 'flex-start')};
   filter: ${p => (p.$loading ? 'blur(2px)' : '')};
-  height: calc(100vh - 70px);
   overflow: auto;
-  padding: 40px;
+  padding: 0;
   position: relative;
   scroll-behavior: smooth;
   transition: width 0.5s;
   user-select: none;
+
+  /* > * {
+    padding: 0 !important;
+  } */
 
   ::-webkit-scrollbar {
     height: 5px;
@@ -231,7 +307,7 @@ const PreviewIframe = styled.iframe`
   width: 100%;
 `
 
-const CheckBoxes = styled.div`
+const Menues = styled.div`
   align-items: center;
   border-left: 1px solid #0002;
   color: #555;
@@ -250,7 +326,7 @@ const CheckBoxes = styled.div`
 const WindowsContainer = styled.div`
   background: #eee;
   display: flex;
-  height: calc(100%);
+  height: calc(100dvh - 71px);
   position: relative;
   width: 100%;
 `
@@ -258,7 +334,7 @@ const WindowsContainer = styled.div`
 const StyledWindow = styled.div`
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 47px);
+  height: 100%;
   overflow: hidden;
   position: relative;
   transition: width 0.5s ease;
@@ -420,12 +496,9 @@ const ModelsDropdown = ({ model, setModel }) => {
       style={{
         display: 'flex',
         alignItems: 'center',
-        fontSize: '12px',
-        borderBottom: '1px solid var(--color-blue-alpha)',
+        fontSize: '14px',
         padding: '3px 3px 3px 8px',
-        gap: '0.5rem',
         position: 'relative',
-        minWidth: '100px',
         justifyContent: 'space-between',
       }}
     >
@@ -447,7 +520,7 @@ const ModelsDropdown = ({ model, setModel }) => {
         }}
         type="button"
       >
-        <small>{model[2]}</small>
+        <p style={{ margin: 0 }}>{model[2]}</p>
         <DownOutlined data-modelicon label="GPT-4o" title="Select model" />
       </button>
       <Dropdown $open={openDropdown}>
@@ -479,7 +552,7 @@ const ModelsDropdown = ({ model, setModel }) => {
   )
 }
 
-const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
+const WaxDesignerPage = () => {
   // #region REACT Hooks ----------------------------------------------------------------
   const {
     css,
@@ -487,11 +560,8 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
     setSelectedCtx,
     setSelectedNode,
     selectedCtx,
-    passedContent,
-    updateSelectionBoxPosition,
-    styleSheetRef,
+    editorContent,
     setCss,
-    selectedNode,
     setFeedback,
     setUserPrompt,
     addSnippet,
@@ -506,20 +576,23 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
     markedSnippet,
     saveSession,
     userImages,
-  } = useContext(CssAssistantContext)
+    setEditorContent,
+    addAllNodesToCtx,
+    waxRefresh,
+    setUserImages,
+    layout,
+    updateLayout,
+    previewScrollTopRef,
+    previewRef,
+    editorContainerRef,
+    getCtxNode,
+  } = useContext(AiDesignerContext)
 
-  const previewScrollTopRef = useRef(0)
-  const previewRef = useRef(null)
-  const editorContainerRef = useRef(null)
   const [previewSource, setPreviewSource] = useState(null)
-  const [livePreview, setLivePreview] = useState(true)
-  const [showEditor, setShowEditor] = useState(true)
-  const [showPreview, setShowPreview] = useState(true)
-  const [showChat, setShowChat] = useState(false)
-  const [showSettings, setShowSettings] = useState(false)
   const [showSnippetsWindow, setShowSnippetsWindow] = useState(false)
   const [useRag, setUseRag] = useState(false)
   const [model, setModel] = useState(['openAi', 'gpt-4o', 'GPT-4o'])
+
   // #endregion REACT Hooks ----------------------------------------------------------------
 
   // #region GQL Hooks ----------------------------------------------------------------
@@ -544,101 +617,111 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
 
   const [callAiService, { loading, error }] = useLazyQuery(CALL_AI_SERVICE, {
     onCompleted: async ({ aiService }) => {
-      const { message = '', finish_reason: finishReason = '' } =
-        JSON.parse(aiService)
+      const { message, finish_reason } = JSON.parse(aiService)
+      const response = safeParse(message.content, 'default')
+      const isSingleNode = getCtxNode() !== htmlSrc
 
-      if (message.content.startsWith('{')) {
-        try {
-          const response = JSON.parse(message.content)
-
-          const {
-            css: resCss,
-            snippet,
-            feedback,
-            content = '',
-            insertHtml,
-            addTibetan,
-            callDallE,
-          } = response
-
-          if (resCss || insertHtml || snippet || content || addTibetan) {
-            onHistory.addRegistry('undo')
-            history.current.source.redo = []
-          }
-
-          const isSE = selectedCtx.node !== htmlSrc
-
-          if (snippet && isSE) {
-            addSnippet(selectedCtx.node, snippet)
-          } else if (resCss) {
-            styleSheetRef.current.textContent = resCss
-            setCss(styleSheetRef.current.textContent)
-          }
-
-          insertHtml &&
-            addElement(selectedNode, {
-              ...insertHtml,
-              position: !voidElements.includes(selectedNode.localName)
-                ? insertHtml.position
-                : 'afterend',
-            })
-
-          if (callDallE) {
-            await generateImages({
-              variables: { input: callDallE },
-            }).then(({ data: { generateImages: aiImages } }) => {
-              isSE &&
-                addElement(selectedNode, {
-                  html: `<img class="aid-snip-img-default" src="${aiImages.s3url}" data-imgkey="${aiImages.imageKey}" />`,
-                })
-              client.refetchQueries({
-                include: [GET_IMAGES_URL],
-              })
-            })
-          }
-
-          /**
-           addTibetan &&
-             isSE
-               ? htmlSrc.querySelectorAll('.tibetan').forEach(
-                   el =>
-                     ![...htmlSrc.querySelectorAll('*')]
-                       .map(e => e.textContent)
-                       .includes(convertTibetanToENphonethics(el.textContent)) &&
-                     addElement(el, {
-                       html: `<p class="aid-snip-tibetan-to-phonetics">${convertTibetanToENphonethics(
-                         el.textContent,
-                       )}</p>`,
-                     }),
-                 )
-               : addElement(selectedNode, {
-                   html: `<p class="aid-snip-tibetan-to-phonetics">${convertTibetanToENphonethics(
-                     selectedNode.textContent,
-                   )}</p>`,
-                 }))
-           */
-
-          content && (selectedCtx.node.innerHTML = content)
-          feedback && setFeedback(feedback)
-          feedback &&
-            selectedCtx.history.push({ role: 'assistant', content: feedback })
-
-          updatePreview(true)
-        } catch (err) {
-          if (finishReasons[finishReason]) {
-            setFeedback(finishReasons[finishReason])
-            selectedCtx.history.push({
-              role: 'assistant',
-              content: finishReasons[finishReason],
-            })
-          }
-        }
-      } else {
-        setFeedback(
-          'There was an error generating the response\n Please, try again in a few seconds',
-        )
+      if (isSingleNode || response?.css) {
+        onHistory.addRegistry('undo')
+        history.current.source.redo = []
       }
 
+      const actions = {
+        css: val => {
+          setCss(val)
+        },
+        snippet: val => {
+          setEditorContent(
+            parseContent(editorContent, doc => {
+              addSnippet(
+                doc.querySelector(`[data-aidctx="${selectedCtx.dataRef}"]`),
+                val,
+              )
+              addAllNodesToCtx(doc)
+            }),
+          )
+          waxRefresh()
+          // addSnippet(getCtxNode(), val)
+        },
+        feedback: val => {
+          setFeedback(val)
+          selectedCtx.history.push({ role: 'assistant', content: val })
+        },
+        content: val => {
+          setEditorContent(
+            parseContent(editorContent, dom => {
+              const selectedElement = dom.querySelector(
+                `[data-aidctx="${selectedCtx.dataRef}"]`,
+              )
+
+              selectedElement && (selectedElement.innerHTML = val)
+              addAllNodesToCtx(dom)
+            }),
+          )
+          waxRefresh()
+        },
+        insertHtml: val => {
+          setEditorContent(
+            parseContent(editorContent, doc => {
+              const node = doc.querySelector(
+                `[data-aidctx="${selectedCtx.dataRef}"]`,
+              )
+
+              addElement(node, {
+                ...val,
+                position:
+                  !voidElements.includes(node.localName) && val.position,
+              })
+              addAllNodesToCtx(doc)
+            }),
+          )
+          waxRefresh()
+        },
+        callDallE: async val => {
+          await generateImages({
+            variables: { input: val },
+          }).then(({ data: { generateImages: aiImages } }) => {
+            isSingleNode &&
+              setEditorContent(
+                parseContent(editorContent, doc => {
+                  const node = doc.querySelector(
+                    `[data-aidctx="${selectedCtx.dataRef}"]`,
+                  )
+
+                  addElement(node, {
+                    html: `<img class="aid-snip-img-default" src="${aiImages.s3url}" data-imgkey="${aiImages.imageKey}" />`,
+                  })
+                  addAllNodesToCtx(doc)
+                }),
+              )
+            waxRefresh()
+            client.refetchQueries({
+              include: [GET_IMAGES_URL],
+            })
+          })
+        },
+        default: () => {
+          const feedback =
+            finishReasons[finish_reason] ??
+            'The requested AI service is currently unavaiable\n Please, try again in a few seconds'
+
+          setFeedback(feedback)
+          selectedCtx.history.push({
+            role: 'assistant',
+            content: feedback,
+          })
+        },
+      }
+
+      const actionsToApply = filterKeys(response, k => k)
+      const actionsApplied = []
+
+      actionsToApply?.forEach(action => {
+        callOn(action, actions, [response[action]])
+        actionsApplied.push(action)
+      })
+
+      updatePreview(true)
       setUserPrompt('')
     },
   })
@@ -674,24 +757,23 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
   }, [])
 
   useEffect(() => {
-    showPreview && livePreview && updatePreview()
-    if (css) styleSheetRef.current.textContent = css
-  }, [htmlSrc, css, passedContent])
+    layout.preview && settings.preview.livePreview && updatePreview()
+  }, [htmlSrc, css, editorContent])
 
   useEffect(() => {
-    showPreview && updatePreview()
-    !showPreview && !showEditor && setShowEditor(true)
-  }, [showPreview])
+    layout.preview && updatePreview()
+    !layout.preview && !layout.editor && updateLayout({ editor: true })
+  }, [layout.preview])
 
   useEffect(() => {
-    if (!showEditor) {
+    if (!layout.editor) {
       setSelectedCtx(getCtxBy('node', htmlSrc))
       setSelectedNode(htmlSrc)
-      !showPreview && setShowPreview(true)
+      !layout.preview && updateLayout({ preview: true })
     }
 
     updatePreview()
-  }, [showEditor])
+  }, [layout.editor])
 
   useEffect(() => {
     error && setFeedback(error.message)
@@ -725,6 +807,16 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
           editor: {
             ...prev.editor,
             contentEditable: !prev.editor.contentEditable,
+          },
+        }))
+      },
+      f: () => {
+        e.preventDefault()
+        setSettings(prev => ({
+          ...prev,
+          editor: {
+            ...prev.editor,
+            displayStyles: !prev.editor.displayStyles,
           },
         }))
       },
@@ -771,11 +863,12 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
 
     const systemPayload = {
       ctx: selectedCtx ?? getCtxBy('node', htmlSrc),
-      sheet: styleSheetRef?.current?.textContent,
+      sheet: css,
       selectors: getNodes(htmlSrc, '*', 'localName'),
-      providedText: selectedNode !== htmlSrc && selectedCtx.node.innerHTML,
+      providedText: selectedCtx?.node !== htmlSrc && getCtxNode().innerHTML,
       markedSnippet,
       snippets: settings.snippetsManager.snippets,
+      waxClass: '.ProseMirror[contenteditable]',
     }
 
     const system = AiDesignerSystem(systemPayload)
@@ -809,7 +902,7 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
     selectedCtx.history.push({ role: 'user', content: userPrompt })
   }
 
-  const updatePreview = manualUpdate => {
+  const updatePreview = debounce(manualUpdate => {
     const previewDoc = previewRef?.current?.contentDocument?.documentElement
 
     previewDoc &&
@@ -818,26 +911,42 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
 
     css &&
       htmlSrc?.outerHTML &&
-      (livePreview || manualUpdate) &&
+      (settings.preview.livePreview || manualUpdate) &&
       setPreviewSource(
         srcdoc(
-          htmlSrc,
-          css,
-          cssTemplate1 + snippetsToCssText(settings.snippetsManager.snippets),
+          editorContent,
+          css.replaceAll(
+            '.ProseMirror[contenteditable]',
+            '.pagedjs_page_content',
+          ),
+          cssTemplate1.replaceAll(
+            '.ProseMirror[contenteditable]',
+            '.pagedjs_page_content',
+          ) +
+            snippetsToCssText(
+              settings.snippetsManager.snippets,
+              '.pagedjs_page_content .aid-snip-',
+            ),
           previewScrollTopRef.current,
         ),
       )
     updateCtxNodes()
-    updateSelectionBoxPosition()
-  }
+  }, 100)
 
   const updateImageUrl = async (imagekey, cb) =>
     getImageUrl({ variables: { imagekey } }).then(cb)
 
-  const scrollToSelectedNode = () => {
-    selectedCtx?.node &&
-      editorContainerRef?.current &&
-      editorContainerRef.current.scrollTo(0, selectedCtx.node.offsetTop)
+  const handleImageUpload = e => {
+    const file = e.target.files[0]
+    if (!file) return
+    const reader = new FileReader()
+
+    reader.onload = ({ target: { result: base64Img } }) => {
+      setUserImages({ base64Img, src: '' })
+    }
+
+    reader.readAsDataURL(file)
+    e.target.value = null
   }
 
   // #endregion HANDLERS & HELPERS ----------------------------------------------------------------
@@ -845,48 +954,20 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
   // #region COMPONENT -------------------------------------------------------------------------
   return (
     <Root>
-      {settings?.snippetsManager?.snippets && (
+      {settings?.snippetsManager?.snippets && settings.editor.displayStyles && (
         <style id="aid-snippets">
-          {snippetsToCssText(settings.snippetsManager.snippets)}
+          {snippetsToCssText(
+            settings.snippetsManager.snippets,
+            '.ProseMirror[contenteditable] .aid-snip-',
+          )}
         </style>
       )}
       <StyledHeading>
-        <CssAssistantUi>
-          <ChatBubble forceHide={showChat} onRight />
-          <Assistant
-            loading={loading || ragSearchLoading || dalleLoading}
-            onSend={handleSend}
-            placeholder="Type here how your article should look..."
-          />
-          <span>
-            <settings.Icons.UndoIcon
-              onClick={() => onHistory.apply('undo')}
-              title="Undo (Ctrl + z)"
-            />
-            <settings.Icons.RedoIcon
-              onClick={() => onHistory.apply('redo')}
-              title="Redo (Ctrl + y)"
-            />
-            <settings.Icons.RefreshIcon
-              onClick={updatePreview}
-              title="Update preview"
-              type="button"
-            />
-            <PrinterOutlined
-              as="button"
-              onClick={() => previewRef?.current?.contentWindow?.print()}
-              title="Print"
-              type="button"
-            />
-            <FileSyncOutlined
-              data-inactive={!useRag}
-              onClick={() => setUseRag(!useRag)}
-              title="Use uploaded documents"
-            />
-            <ModelsDropdown model={model} setModel={setModel} />
-          </span>
-        </CssAssistantUi>
-        <CheckBoxes>
+        <span>
+          <Logo alt="logo" src={WaxLogo} />
+          <strong>AI Designer Demo</strong>
+        </span>
+        <Menues>
           <SnippetIcon
             onClick={() => setShowSnippetsWindow(!showSnippetsWindow)}
             title={`${
@@ -894,27 +975,77 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
             } Snippet Manager (Ctrl + M)`}
           />
           <settings.Icons.SettingsIcon
-            onMouseEnter={() => setShowSettings(!showSettings)}
-            style={{
-              cursor: 'pointer',
-            }}
+            onClick={() => updateLayout({ settings: !layout.settings })}
           />
-        </CheckBoxes>
+        </Menues>
       </StyledHeading>
-      <SettingsMenu
-        livePreview={livePreview}
-        onMouseLeave={() => setShowSettings(false)}
-        setLivePreview={setLivePreview}
-        setShowChat={setShowChat}
-        setShowEditor={setShowEditor}
-        setShowPreview={setShowPreview}
-        showChat={showChat}
-        showEditor={showEditor}
-        showPreview={showPreview}
-        showSettings={showSettings}
-        updatePreview={updatePreview}
-      />
+      <SettingsMenu onMouseLeave={() => updateLayout({ settings: false })} />
       <WindowsContainer>
+        <Toolbar />{' '}
+        <PromptBox
+          $bothEditors={layout.preview && layout.editor}
+          $showChat={layout.chat}
+          data-collapsed={!layout.input}
+        >
+          <Assistant
+            loading={loading || ragSearchLoading || dalleLoading}
+            onSend={handleSend}
+            placeholder="Type here how your article should look..."
+          />
+          <span
+            style={{
+              display: 'flex',
+              width: '100%',
+              justifyContent: 'space-between',
+            }}
+          >
+            <ModelsDropdown model={model} setModel={setModel} />
+            <span>
+              <settings.Icons.UndoIcon
+                onClick={() => onHistory.apply('undo')}
+                title="Undo (Ctrl + z)"
+              />
+              <settings.Icons.RedoIcon
+                onClick={() => onHistory.apply('redo')}
+                title="Redo (Ctrl + y)"
+              />
+              <settings.Icons.RefreshIcon
+                onClick={updatePreview}
+                title="Update preview"
+                type="button"
+              />
+              <PrinterOutlined
+                as="button"
+                onClick={() => previewRef?.current?.contentWindow?.print()}
+                title="Print"
+                type="button"
+              />
+              <FileSyncOutlined
+                data-inactive={!useRag}
+                onClick={() => setUseRag(!useRag)}
+                style={{ color: 'var(--color-green)' }}
+                title={`Use uploaded documents${
+                  useRag ? ' (enabled)' : ' (disabled)'
+                }`}
+              />
+              <input
+                accept=".png,.jpg,.webp,.gif,.jpeg"
+                id="add-file-to-prompt"
+                onChange={handleImageUpload}
+                style={{ display: 'none' }}
+                type="file"
+              />
+              <label
+                contextMenu="form"
+                htmlFor="add-file-to-prompt"
+                style={{ cursor: 'pointer' }}
+                title="Attach image"
+              >
+                <PictureOutlined style={{ color: 'var(--color-blue)' }} />
+              </label>
+            </span>
+          </span>
+        </PromptBox>
         {showSnippetsWindow && (
           <Manage
             chunksLoading={slicedChunksLoading}
@@ -929,8 +1060,8 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
           />
         )}
         <StyledWindow
-          $show={showChat}
-          style={{ maxWidth: '30%', background: '#f5f5f5' }}
+          $show={layout.chat}
+          style={{ maxWidth: '25%', background: '#f5f5f5' }}
         >
           <WindowHeading>
             <span>CHAT HISTORY</span>
@@ -941,29 +1072,8 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
           </WindowHeading>
           <ChatHistory />
         </StyledWindow>
-
-        {showChat && (showEditor || showPreview) && <WindowDivision />}
-
-        <StyledWindow $show={showEditor}>
-          <WindowHeading>
-            <span>
-              CONTENT SELECTION{bookTitle ? `for: "${bookTitle}"` : ':'}
-            </span>
-            <button
-              onClick={scrollToSelectedNode}
-              style={{
-                border: '1px dashed #0004',
-                color: '#555',
-                cursor: 'pointer',
-              }}
-              title="Scroll to selected element"
-              type="button"
-            >
-              {selectedCtx?.node && selectedCtx.node !== htmlSrc
-                ? htmlTagNames[selectedCtx?.tagName]
-                : 'Article'}
-            </button>
-          </WindowHeading>
+        {layout.chat && (layout.editor || layout.preview) && <WindowDivision />}
+        <StyledWindow $show={layout.editor} style={{ padding: 0 }}>
           {(loading || dalleLoading) && <LoadingOverlay />}
           <OverlayAnimated $loading={loading || dalleLoading}>
             <span>
@@ -974,12 +1084,13 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
             </span>
           </OverlayAnimated>
           <EditorContainer
-            $alignX={!showPreview && showSnippetsWindow}
+            $alignX={!layout.preview && showSnippetsWindow}
             $loading={loading}
+            id="editorContainer"
             onScroll={handleScroll}
             ref={editorContainerRef}
           >
-            <Editor
+            <WaxEditor
               getImageUrl={updateImageUrl}
               stylesFromSource={initialPagedJSCSS}
               updatePreview={updatePreview}
@@ -987,14 +1098,10 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
             <SelectionBox updatePreview={updatePreview} />
           </EditorContainer>
         </StyledWindow>
-
-        {showEditor && showPreview && <WindowDivision />}
-
-        <StyledWindow $show={showPreview}>
+        {layout.editor && layout.preview && <WindowDivision />}
+        <StyledWindow $show={layout.preview}>
           <WindowHeading>
-            <span>
-              ARTICLE PREVIEW{bookTitle ? ` for: "${bookTitle}"` : ':'}
-            </span>
+            <span>PDF PREVIEW</span>
           </WindowHeading>
           <PreviewIframe
             onLoad={updatePreview}
@@ -1009,4 +1116,4 @@ const AiPDFDesigner = ({ bookTitle, passedSettings }) => {
   // #endregion COMPONENT -------------------------------------------------------------------------
 }
 
-export default AiPDFDesigner
+export default WaxDesignerPage

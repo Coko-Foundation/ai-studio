@@ -1,18 +1,26 @@
 /* stylelint-disable no-descending-specificity */
 /* eslint-disable no-nested-ternary */
 /* eslint-disable no-unused-vars */
-import React, { useContext, useEffect, useMemo, useRef, useState } from 'react'
+import React, {
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import styled from 'styled-components'
 import { EditOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons'
-import { capitalize } from 'lodash'
-import { CssAssistantContext } from './hooks/CssAssistantContext'
-import { htmlTagNames } from './utils'
+import { capitalize, debounce, uniqueId } from 'lodash'
+import { AiDesignerContext } from './hooks/AiDesignerContext'
+import { htmlTagNames, parseContent } from './utils'
 
 const AbsoluteContainer = styled.span`
   background-color: ${p => p.selectionColor.bg || 'var(--color-blue-alpha-2)'};
   border: 1px dashed
     ${p => p.selectionColor.border || 'var(--color-blue-alpha-1)'};
   display: flex;
+  opacity: 0;
   pointer-events: none;
   position: absolute;
   transition: top 0.3s, left 0.3s, width 0.3s, height 0.3s, opacity 0.3s;
@@ -67,17 +75,14 @@ const SelectionBox = ({
   xOffset = 10,
   ...rest
 }) => {
-  const {
-    selectedNode,
-    selectionBoxRef,
-    selectedCtx,
-    updateSelectionBoxPosition,
-    settings,
-  } = useContext(CssAssistantContext)
+  const { selectionBoxRef, selectedCtx, updateSelectionBoxPosition, settings } =
+    useContext(AiDesignerContext)
+
+  if (!settings.editor.enableSelection) return null
 
   const { advancedTools } = settings.gui
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const selectionBox = selectionBoxRef?.current
     updateSelectionBoxPosition(yOffset, xOffset)
     selectionBox?.parentNode?.addEventListener(
@@ -100,10 +105,11 @@ const SelectionBox = ({
         updateSelectionBoxPosition,
       )
     }
-  }, [selectedNode])
+  }, [selectedCtx?.dataRef])
 
   return (
     <AbsoluteContainer
+      data-rel-aidctx={selectedCtx?.dataRef}
       ref={selectionBoxRef}
       selectionColor={settings.editor.selectionColor}
       {...rest}
@@ -265,10 +271,14 @@ const AddSnippetButton = ({ updatePreview }) => {
     settings,
     onHistory,
     selectedCtx,
-    selectedNode,
     setMarkedSnippet,
     markedSnippet,
-  } = useContext(CssAssistantContext)
+    waxContext,
+    setEditorContent,
+    editorContent,
+    waxRefresh,
+    getCtxNode,
+  } = useContext(AiDesignerContext)
 
   const searchSnippetRef = useRef(null)
   const [showSnippets, setShowSnippets] = useState(false)
@@ -281,8 +291,9 @@ const AddSnippetButton = ({ updatePreview }) => {
 
   useEffect(() => {
     setShowSnippets(false)
-  }, [selectedNode])
-  const isAdded = name => selectedNode?.classList?.contains(`aid-snip-${name}`)
+  }, [selectedCtx])
+
+  const isAdded = name => getCtxNode()?.classList?.contains(`aid-snip-${name}`)
   const isMarked = name => name === markedSnippet
 
   const sortedSnippets = useMemo(() => {
@@ -293,13 +304,13 @@ const AddSnippetButton = ({ updatePreview }) => {
       ...snippets.map(
         s =>
           !isAdded(s.className) &&
-          s.elementType === selectedNode?.localName &&
+          s.elementType === getCtxNode()?.localName &&
           s,
       ),
       ...snippets.map(
         s =>
           !isAdded(s.className) &&
-          s.elementType !== selectedNode?.localName &&
+          s.elementType !== getCtxNode()?.localName &&
           s,
       ),
     ].filter(Boolean)
@@ -315,7 +326,7 @@ const AddSnippetButton = ({ updatePreview }) => {
     }
 
     return sorted
-  }, [showSnippets, markedSnippet])
+  }, [showSnippets, markedSnippet, selectedCtx])
 
   return (
     <Root $active data-element="element-options">
@@ -400,9 +411,27 @@ const AddSnippetButton = ({ updatePreview }) => {
                         data-element="element-options"
                         onClick={() => {
                           onHistory.addRegistry('undo')
-                          selectedCtx.node.classList.toggle(
-                            `aid-snip-${className}`,
-                          )
+
+                          if (waxContext.pmViews) {
+                            setEditorContent(
+                              parseContent(editorContent, doc => {
+                                doc
+                                  .querySelector(
+                                    `[data-aidctx="${selectedCtx.dataRef}"]`,
+                                  )
+                                  .classList.toggle(`aid-snip-${className}`)
+                              }),
+                            )
+                            waxRefresh()
+                            debounce(() => {
+                              setShowSnippets(true)
+                            }, 100)()
+                          } else {
+                            getCtxNode().classList.toggle(
+                              `aid-snip-${className}`,
+                            )
+                          }
+
                           updatePreview()
                           isMarked(className) && setMarkedSnippet('')
                         }}

@@ -25,7 +25,7 @@ import {
   htmlTagNames,
 } from '../utils'
 import Each from '../utils/Each'
-import { CssAssistantContext } from '../hooks/CssAssistantContext'
+import { AiDesignerContext } from '../hooks/AiDesignerContext'
 import Toggle from './Toggle'
 import { Files } from '../../rag-test-component/Files'
 
@@ -405,7 +405,7 @@ const SnippetItem = ({
     htmlSrc,
     updateSnippetBody,
     settings,
-  } = useContext(CssAssistantContext)
+  } = useContext(AiDesignerContext)
 
   const [showCss, setShowCss] = useState(
     settings.snippetsManager.showCssByDefault,
@@ -538,7 +538,7 @@ const SnippetItem = ({
 
 const ImagesTabContent = ({ imagesData, getImageUrl, updatePreview }) => {
   const { selectedCtx, htmlSrc, setUserImages, promptRef, onHistory } =
-    useContext(CssAssistantContext)
+    useContext(AiDesignerContext)
 
   const ctxIsHtmlSrc = selectedCtx?.node === htmlSrc
   const [images, setImages] = useState([...imagesData])
@@ -668,7 +668,7 @@ export const Manage = ({
     setMarkedSnippet,
     setCss,
     css,
-  } = useContext(CssAssistantContext)
+  } = useContext(AiDesignerContext)
 
   const [width, setWidth] = useState('50%')
   const [filter, setFilter] = useState('all')
@@ -794,7 +794,7 @@ export const Manage = ({
       <Group style={{ position: 'relative', overflowY: 'scroll' }}>
         <ImagesTabContent
           getImageUrl={getImageUrl}
-          imagesData={imagesData.getGeneratedImages}
+          imagesData={imagesData?.getGeneratedImages}
           updatePreview={updatePreview}
         />
       </Group>

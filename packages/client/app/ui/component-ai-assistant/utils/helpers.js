@@ -19,7 +19,7 @@ export const srcdoc = (htmlSrc, css, template, scrollPos) => /* html */ `
       </style>
     </head>
     <body>
-      ${htmlSrc.outerHTML.replace('contenteditable="true"', '')}
+      ${htmlSrc}
       <script>
         document.addEventListener("DOMContentLoaded", () => {
           const scopeIsReady = document.getElementById("css-assistant-scope")
@@ -310,4 +310,13 @@ export const ansi = color => {
   return typeof color === 'string'
     ? colors[color]
     : color.map(c => ansi(c)).join('')
+}
+
+export const safeParse = (str, fallbackKey) => {
+  try {
+    const parsed = JSON.parse(str)
+    return parsed
+  } catch (e) {
+    return { [fallbackKey]: str }
+  }
 }

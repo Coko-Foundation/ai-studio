@@ -7,7 +7,7 @@ import { debounce } from 'lodash'
 import ReactMarkdown from 'react-markdown'
 import Prism from 'prismjs'
 import prismcss from '../../../static/prism.css'
-import { CssAssistantContext } from './hooks/CssAssistantContext'
+import { AiDesignerContext } from './hooks/AiDesignerContext'
 import { copyTextContent, htmlTagNames } from './utils'
 import logoSmall from '../../../static/AI Design Studio-Icon.svg'
 import userSmall from '../../../static/user-icon.svg'
@@ -31,7 +31,7 @@ const ChatHistoryContainer = styled.div`
   background: #f5f5f5;
   display: flex;
   flex-direction: column;
-  height: 98%;
+  height: 83%;
   overflow: auto;
   padding: 25px;
   position: relative;
@@ -39,14 +39,14 @@ const ChatHistoryContainer = styled.div`
   transition: width 0.5s;
   user-select: none;
   white-space: pre-line;
-
+  scrollbar-color: #0002;
   ::-webkit-scrollbar {
     height: 5px;
     width: 5px;
   }
 
   ::-webkit-scrollbar-thumb {
-    background: #0004;
+    background: #0002 !important;
     border-radius: 5px;
     width: 5px;
   }
@@ -55,7 +55,6 @@ const ChatHistoryContainer = styled.div`
     background: #fff0;
     padding: 5px;
   }
-
   > * {
     animation: ${fadeIn} 1s;
     margin: 0 0 1em;
@@ -178,7 +177,7 @@ const MessageContent = styled.div`
 // eslint-disable-next-line react/prop-types
 const ChatHistory = ({ nomessages, ...props }) => {
   const { selectedCtx, htmlSrc, feedback, deleteLastMessage, settings } =
-    useContext(CssAssistantContext)
+    useContext(AiDesignerContext)
 
   const [clipboardText, setClipboardText] = useState('')
 
