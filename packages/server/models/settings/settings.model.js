@@ -35,6 +35,8 @@ class Settings extends BaseModel {
         editor: {
           type: 'object',
           properties: {
+            displayStyles: { type: 'boolean', default: true },
+            enableSelection: { type: 'boolean', default: true },
             contentEditable: { type: 'boolean' },
             enablePaste: { type: 'boolean' },
             selectionColor: {
@@ -88,6 +90,9 @@ class Settings extends BaseModel {
             historyMax: { type: 'integer' },
           },
           required: ['historyMax'],
+        },
+        preview: {
+          livePreview: { type: 'boolean' },
         },
       },
     }

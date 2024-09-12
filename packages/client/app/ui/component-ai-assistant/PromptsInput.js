@@ -6,9 +6,9 @@ import styled from 'styled-components'
 import { debounce } from 'lodash'
 import { rotate360 } from '@coko/client'
 import PropTypes from 'prop-types'
-import { CloseOutlined, PictureOutlined } from '@ant-design/icons'
+import { CloseOutlined, ArrowRightOutlined } from '@ant-design/icons'
 import { autoResize, callOn } from './utils'
-import { CssAssistantContext } from './hooks/CssAssistantContext'
+import { AiDesignerContext } from './hooks/AiDesignerContext'
 
 const StyledForm = styled.form`
   --color: #00495c;
@@ -26,7 +26,6 @@ const StyledForm = styled.form`
   justify-content: center;
   margin: 0;
   overflow: visible;
-  padding: 0.4rem 0.8rem;
   position: relative;
   transition: all 1s;
   filter: ${p => (p.$enabled ? 'none' : 'grayscale(100%)')};
@@ -36,15 +35,11 @@ const StyledForm = styled.form`
     border: 1px solid var(--color-blue-alpha-2);
     width: fit-content;
     border-radius: 0.3rem;
-    padding: 0.3rem;
     display: flex;
     /* flex-direction: column; */
   }
-  img {
-    border-radius: 0.3rem;
-    height: 22px;
-    width: 22px;
-    object-fit: contain;
+  button {
+    padding: 0;
   }
   textarea {
     --height: ${p => p.height || `22px`};
@@ -89,10 +84,7 @@ const PromptsInput = ({ disabled, className, loading, onSend, ...rest }) => {
     setUserPrompt,
     setUserImages,
     promptRef,
-    settings: {
-      Icons: { SendIcon },
-    },
-  } = useContext(CssAssistantContext)
+  } = useContext(AiDesignerContext)
 
   const [showImg, setShowImg] = useState(false)
 
@@ -104,19 +96,6 @@ const PromptsInput = ({ disabled, className, loading, onSend, ...rest }) => {
     if (loading || disabled) return
     setUserPrompt(target.value)
     debouncedResize()
-  }
-
-  const handleImageUpload = e => {
-    const file = e.target.files[0]
-    if (!file) return
-    const reader = new FileReader()
-
-    reader.onload = ({ target: { result: base64Img } }) => {
-      setUserImages({ base64Img, src: '' })
-    }
-
-    reader.readAsDataURL(file)
-    e.target.value = null
   }
 
   const handleKeydown = e => {
@@ -148,22 +127,6 @@ const PromptsInput = ({ disabled, className, loading, onSend, ...rest }) => {
 
   return (
     <StyledForm $enabled={!disabled} className={className}>
-      <>
-        <input
-          accept=".png,.jpg,.webp,.gif,.jpeg"
-          id="add-file-to-prompt"
-          onChange={handleImageUpload}
-          style={{ display: 'none' }}
-          type="file"
-        />
-        <label
-          contextMenu="form"
-          htmlFor="add-file-to-prompt"
-          style={{ cursor: 'pointer' }}
-        >
-          <PictureOutlined style={{ color: 'var(--color-blue)' }} />
-        </label>
-      </>
       <span
         style={{
           display: 'flex',
@@ -231,14 +194,15 @@ const PromptsInput = ({ disabled, className, loading, onSend, ...rest }) => {
       {loading ? (
         <StyledSpinner />
       ) : (
-        <SendIcon
-          onClick={e => userPrompt.length > 1 && !disabled && onSend()}
-          style={{
-            filter: userPrompt.length < 2 ? 'grayscale(100)' : 'none',
-            transform: 'scale(1.6)',
-            opacity: userPrompt.length < 2 ? '0.5' : 1,
-          }}
-        />
+        onSend && (
+          <ArrowRightOutlined
+            onClick={e => userPrompt.length > 1 && !disabled && onSend()}
+            style={{
+              filter: userPrompt.length < 2 ? 'grayscale(100)' : 'none',
+              opacity: userPrompt.length < 2 ? '0.5' : 1,
+            }}
+          />
+        )
       )}
     </StyledForm>
   )

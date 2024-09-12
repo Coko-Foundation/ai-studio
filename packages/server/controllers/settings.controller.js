@@ -1,5 +1,4 @@
 const { useTransaction, logger } = require('@coko/server')
-const { merge } = require('lodash')
 const { Settings } = require('../models')
 
 const getSettings = async () => {
@@ -9,12 +8,13 @@ const getSettings = async () => {
     return Settings.getSettings()
   } catch (error) {
     logger.error(`getSettings failed: ${error}`)
+    throw new Error(`getSettings failed: ${error}`)
   }
 }
 
 const updateSettings = async (newSettings, options = {}) => {
   try {
-    const { trx, ...restOptions } = options
+    const { trx } = options
 
     return useTransaction(
       async tr => {

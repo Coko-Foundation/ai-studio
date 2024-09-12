@@ -2,7 +2,7 @@
 import React, { useContext, useEffect, useState } from 'react'
 import styled from 'styled-components'
 import { merge } from 'lodash'
-import { CssAssistantContext } from '../hooks/CssAssistantContext'
+import { AiDesignerContext } from '../hooks/AiDesignerContext'
 import Toggle from './Toggle'
 import horizontalLogo from '../../../../static/AI Design Studio-Logo-horizontal.svg'
 
@@ -85,20 +85,17 @@ const FlexColumn = styled.div`
 
 const StyledToggle = styled(Toggle)``
 
-const SettingsMenu = ({
-  showSettings,
-  showEditor,
-  showChat,
-  livePreview,
-  showPreview,
-  setShowEditor,
-  setLivePreview,
-  setShowPreview,
-  setShowChat,
-  ...rest
-}) => {
+const SettingsMenu = ({ livePreview, ...rest }) => {
   // eslint-disable-next-line no-unused-vars
-  const { setSettings, settings, saveSession } = useContext(CssAssistantContext)
+  const {
+    setSettings,
+    settings,
+    saveSession,
+    layout,
+    updateLayout,
+    mutateSettings,
+  } = useContext(AiDesignerContext)
+
   const [historyMax, setHistoryMax] = useState(settings.chat.historyMax)
 
   const setMessageMax = e => {
@@ -144,7 +141,7 @@ const SettingsMenu = ({
   ]
 
   return (
-    <Container $show={showSettings} {...rest}>
+    <Container $show={layout.settings} {...rest}>
       <img
         alt="AI Design Studio Settings"
         src={horizontalLogo}
@@ -204,26 +201,30 @@ const SettingsMenu = ({
       >
         <h3>Layout</h3>
         <StyledToggle
-          checked={showEditor || (!showPreview && !showEditor)}
-          handleChange={() => setShowEditor(!showEditor)}
+          checked={layout.editor || (!layout.preview && !layout.editor)}
+          handleChange={() => updateLayout({ editor: !layout.editor })}
           id="showContent"
           label="Content"
         />
         <StyledToggle
-          checked={showPreview}
-          handleChange={() => setShowPreview(!showPreview)}
+          checked={layout.preview}
+          handleChange={() => updateLayout({ preview: !layout.preview })}
           id="showPreview"
           label="Article Preview"
         />
         <StyledToggle
-          checked={showChat}
-          handleChange={() => setShowChat(!showChat)}
+          checked={layout.chat}
+          handleChange={() => updateLayout({ chat: !layout.chat })}
           id="showChatHistory"
           label="Chat History"
         />
         <StyledToggle
-          checked={livePreview}
-          handleChange={() => setLivePreview(!livePreview)}
+          checked={settings.preview.livePreview}
+          handleChange={() =>
+            mutateSettings('preview', {
+              livePreview: !settings.preview.livePreview,
+            })
+          }
           id="livePreview"
           label="Live preview"
         />

@@ -366,27 +366,29 @@ IMPORTANT:
 `,
 })
 
-const cssWriteRules = ({
-  selectors,
-}) => `${`- This are all elements in the context of the artcle, you must change them as needed: ${[
-  ...new Set(selectors),
-].join(', ')}.`}
+const cssWriteRules = ({ selectors, waxClass }) => {
+  const editorSelector = waxClass || 'div#assistant-ctx'
+
+  return `${`- This are all elements in the context of the artcle, you must change them as needed: ${[
+    ...new Set(selectors),
+  ].join(', ')}.`}
 - All selectors except for pagedjs special selectors must be prefixed with the main container selector, like this: 
-  div#assistant-ctx [tagname] {
+  ${editorSelector} [tagname] {
     ...rules
   }
-  div#assistant-ctx [another Tagname] {
+  ${editorSelector} [another Tagname] {
     ..rules
   }
   ... and so on as needed.
+`
+}
 
-  RULES: 
+const cssConsiderations = `Consider the following when writing css: 
   - Use hex for colors. 'user' can request to mix colors: for example if the color is #000000 and 'user' asks for a litle more of blue you have to mix the hex values acordingly
 
   - You cannot use individual properties, like ('background-image', 'background-color', 'border-color', ...etc); use shorthand properties instead.
 
-  - font-family property values can never be with quotes, eg: don't use 'sans-serif' use sans-serif instead
-`
+  - font-family property values can never be with quotes, eg: don't use 'sans-serif' use sans-serif instead`
 
 const cssDescription = `Only if user requested a change on the css: A well formed valid CSS string that will be the complete provided context stylesheet with the following: 
   - You must add, to the provided stylesheet, the required changes that 'user' requested.
@@ -484,7 +486,7 @@ const notes = [
 
 const notesSE = [
   `Your response must always be the expected valid JSON with the expected shape so the changes can be applied, you must not return the object descriptions, have a second thought on this.`,
-  `Ensure that each key is a string enclosed in double quotes and that each value is a valid CSS value, also enclosed in double quotes.`,
+  cssConsiderations,
   `If 'user' requests to change the styles to make the article look "like" or "similar" to a given reference:
     - You must create a new snippet including necessary styles for the element and its childs
     - You must add as much details as possible to achieve the most similar appearence`,
@@ -500,6 +502,7 @@ const generatedContext = (
   providedText,
   ctx,
   selectors,
+  waxClass,
 ) => {
   return `${
     !isSingleElement && sheet
@@ -513,7 +516,11 @@ const generatedContext = (
     isSingleElement && providedText
       ? `\nThis is the html content of the element in context: "${providedText}"\n`
       : ''
-  }${!isSingleElement ? `\n${cssWriteRules({ ...ctx, selectors })}` : ''}
+  }${
+    !isSingleElement
+      ? `\n${cssWriteRules({ ...ctx, selectors, waxClass })}`
+      : ''
+  }
 `
 }
 
@@ -526,8 +533,9 @@ export const AiDesignerSystem = ({
   providedText,
   markedSnippet,
   snippets,
+  waxClass,
 }) => {
-  const isSE = ctx.node.id !== 'assistant-ctx'
+  const isSE = providedText
 
   const context = generatedContext(
     isSE,
@@ -536,8 +544,10 @@ export const AiDesignerSystem = ({
     providedText,
     ctx,
     selectors,
+    waxClass,
   )
 
+  // console.log(context)
   const { role, task } = isSE ? taskAndRoleDefsSE(ctx.tagName) : taskAndRoleDefs
 
   const shape = {

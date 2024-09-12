@@ -18,7 +18,8 @@ export default createGlobalStyle`
     --color-fill-1: #6a919b;
     --color-fill-2: #fff;
     --scrollbar: #004a5c48;
-    height: 100vh;
+    --color-background-fallback: #fff;
+    height: 100dvh;
   }
 
   body,
@@ -28,7 +29,6 @@ export default createGlobalStyle`
     margin: 0;
     line-height: 1;
     padding: 0;
-    font-size: 14px;
     overflow: hidden;
   }
 
@@ -38,7 +38,7 @@ export default createGlobalStyle`
     line-height: inherit;
 }
 
-  * :not(div#assistant-ctx) {
+  * :not(div#assistant-ctx, .ProseMirror) {
     box-sizing: inherit;
     font-family: Arial, Helvetica, sans-serif;
 
@@ -59,7 +59,7 @@ export default createGlobalStyle`
     
   }
   }
-  div#assistant-ctx * {
+  div#assistant-ctx, .Prosemirror * {
     font-family: var(--font-family);
   }
 `

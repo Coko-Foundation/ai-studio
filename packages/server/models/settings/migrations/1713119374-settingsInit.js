@@ -14,6 +14,7 @@ exports.up = knex => {
       table.jsonb('editor')
       table.jsonb('snippets_manager')
       table.jsonb('chat')
+      table.jsonb('preview')
       table.text('type')
       table
         .timestamp('updated', { useTz: true })

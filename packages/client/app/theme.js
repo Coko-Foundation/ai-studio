@@ -2,7 +2,7 @@ module.exports = {
   colorBackground: '#ffffff',
   colorBackgroundHue: '#f5f5f5',
   colorBody: '#000000',
-  colorPrimary: '#178387',
+  colorPrimary: 'var(--color-blue)',
   colorSecondary: '#0a5c5f', // 'gainsboro',
   colorTertiary: '#8ac341',
   colorBorder: '#777777',

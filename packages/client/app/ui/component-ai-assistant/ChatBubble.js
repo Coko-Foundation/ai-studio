@@ -3,7 +3,7 @@
 import React, { useContext, useEffect, useState } from 'react'
 import styled from 'styled-components'
 import { CloseOutlined } from '@ant-design/icons'
-import { CssAssistantContext } from './hooks/CssAssistantContext'
+import { AiDesignerContext } from './hooks/AiDesignerContext'
 import logoSmall from '../../../static/AI Design Studio-Icon.svg'
 
 const Wrapper = styled.span`
@@ -139,7 +139,7 @@ export const ChatBox = ({
 }
 
 const OptionsTemplate = ({ content }) => {
-  const { setUserPrompt, promptRef } = useContext(CssAssistantContext)
+  const { setUserPrompt, promptRef } = useContext(AiDesignerContext)
   return (
     <li>
       <UnStyledButton
@@ -154,8 +154,8 @@ const OptionsTemplate = ({ content }) => {
   )
 }
 
-const ChatBubble = ({ forceHide }) => {
-  const { feedback, settings } = useContext(CssAssistantContext)
+const ChatBubble = ({ forceHide, onClick }) => {
+  const { feedback, settings } = useContext(AiDesignerContext)
   const [hideMessage, setHideMessage] = useState(false)
 
   useEffect(() => {
@@ -165,7 +165,7 @@ const ChatBubble = ({ forceHide }) => {
   return (
     <Wrapper>
       <UnStyledButton
-        onClick={() => setHideMessage(!hideMessage)}
+        onClick={() => onClick() || setHideMessage(!hideMessage)}
         style={{
           fontSize: '18px',
           textDecoration: 'none',

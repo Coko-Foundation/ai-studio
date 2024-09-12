@@ -2,7 +2,7 @@
 import React, { useContext, useEffect, useRef } from 'react'
 import styled from 'styled-components'
 import horizontalLogo from '../../../../static/AI Design Studio-Logo-horizontal.svg'
-import { CssAssistantContext } from '../hooks/CssAssistantContext'
+import { AiDesignerContext } from '../hooks/AiDesignerContext'
 import { handleImgElementSelection, parseContent } from '../utils'
 import useIncrementalTarget from '../hooks/useIncrementalTarget'
 
@@ -35,8 +35,8 @@ const Editor = ({ stylesFromSource, updatePreview, getImageUrl }) => {
   const {
     setHtmlSrc,
     htmlSrc,
-    passedContent,
-    setPassedContent,
+    editorContent,
+    setEditorContent,
     setSelectedCtx,
     addToCtx,
     newCtx,
@@ -50,7 +50,7 @@ const Editor = ({ stylesFromSource, updatePreview, getImageUrl }) => {
     onHistory,
     settings,
     setUserImages,
-  } = useContext(CssAssistantContext)
+  } = useContext(AiDesignerContext)
 
   const { contentEditable, enablePaste } = settings.editor
 
@@ -64,7 +64,7 @@ const Editor = ({ stylesFromSource, updatePreview, getImageUrl }) => {
     const dataToPaste = clipboardData.getData('text/html')
     if (!dataToPaste) return
     onHistory.addRegistry('undo')
-    setPassedContent(`<section>${parseContent(dataToPaste)}</section>`)
+    setEditorContent(`<section>${parseContent(dataToPaste)}</section>`)
   }
 
   useEffect(() => {
@@ -104,8 +104,8 @@ const Editor = ({ stylesFromSource, updatePreview, getImageUrl }) => {
   // useEffect(() => {}, [])
 
   useEffect(() => {
-    !passedContent &&
-      setPassedContent(
+    !editorContent &&
+      setEditorContent(
         parseContent(/* html */ `<section><img
         alt="AI Design Studio"
         class="aid-snip-img-default"
@@ -117,7 +117,7 @@ const Editor = ({ stylesFromSource, updatePreview, getImageUrl }) => {
   useEffect(() => {
     editorRef?.current && setHtmlSrc(editorRef.current)
     htmlSrc && htmlSrc.click()
-  }, [passedContent])
+  }, [editorContent])
 
   const handleSelection = async e => {
     if (e.target.dataset.element === 'element-options') return
@@ -156,7 +156,7 @@ const Editor = ({ stylesFromSource, updatePreview, getImageUrl }) => {
     <EditorWrapper>
       <StyledEditor
         contentEditable={contentEditable}
-        dangerouslySetInnerHTML={{ __html: passedContent }}
+        dangerouslySetInnerHTML={{ __html: editorContent }}
         id="assistant-ctx"
         onFocus={() => !contentEditable && promptRef.current.focus()}
         onInput={updatePreview}
